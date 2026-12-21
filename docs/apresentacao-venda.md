@@ -65,8 +65,8 @@ A demonstração deve ser feita somente:
 
 Na demo, mostrar:
 
-1. Um roteador de laboratório com configuração fraca conhecida.
-2. A auditoria gerando score, alertas e plano de correção.
+1. No Windows, dois cliques em `INICIAR.bat` ou `py -3 -m miranda_wifi_guard audit --scan`: ele lista redes reais visíveis, destaca a conectada e mostra sinal, canal, autenticação, criptografia, rádio, score e vulnerabilidades, sem conectar nem testar senha.
+2. Um roteador de laboratório com configuração fraca conhecida e a auditoria gerando score, alertas e plano de correção.
 3. A correção aplicada no próprio equipamento de laboratório.
 4. O reteste com score antes e depois.
 5. O relatório executivo para gestão e o relatório técnico para a equipe.
@@ -75,9 +75,9 @@ A demonstração comercial incluída no projeto usa dados fictícios rotulados. 
 
 Comandos da demo:
 
-```bash
-python3 -m miranda_wifi_guard audit --demo
-python3 -m miranda_wifi_guard engagement --demo --output-dir reports-profissional
+```bat
+py -3 -m miranda_wifi_guard audit --scan
+py -3 -m miranda_wifi_guard engagement --demo --output-dir reports-profissional
 ```
 
 Depois, abrir o dashboard e o relatório executivo gerados.
@@ -128,11 +128,11 @@ Não. Ela trabalha com metadados e inventário autorizado, checklist e evidênci
 
 ### O WPS aparece automaticamente?
 
-Nem sempre. No Linux, a listagem por `nmcli` normalmente não informa WPS. Nesse caso, o relatório marca como não informado e pede conferência manual autorizada no roteador. Eu prefiro mostrar essa limitação do que inventar resultado.
+Nem sempre. `netsh` no Windows e `nmcli` no Linux normalmente não provam o estado do WPS. Nesse caso, o relatório marca **WPS não verificado** e pede conferência manual autorizada no roteador. Eu prefiro mostrar essa limitação do que inventar resultado.
 
 ### Funciona em Windows e macOS?
 
-Nesta versão, Windows e macOS usam demonstração ou importação de inventário JSON. O escaneamento de metadados com `nmcli` é para Linux com NetworkManager. O relatório e o gerenciamento funcionam a partir dos dados autorizados importados.
+No Windows, o scan real usa `netsh`; no Linux, `nmcli`. Nos dois casos é somente leitura de metadados, sem conectar. macOS usa importação de inventário JSON nesta versão. O relatório e o gerenciamento funcionam a partir dos dados autorizados.
 
 ### Quanto custa?
 

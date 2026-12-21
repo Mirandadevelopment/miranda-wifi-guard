@@ -17,7 +17,7 @@ Hacker ético, aqui, é processo: autorização escrita, escopo fechado, método
 
 1. Pergunte quem é o responsável pelos roteadores e quantos locais/ativos existem.
 2. Explique o limite antes do preço: só rede própria/autorizada, sem quebra de senha.
-3. Mostre a demo fictícia rotulada e um relatório de exemplo.
+3. Mostre primeiro o scan real autorizado no local ou no seu laboratório: redes visíveis, conectada, sinal, canal, autenticação/criptografia e vulnerabilidades. Demo fictícia só como exemplo rotulado de relatório comercial.
 4. Feche escopo, janela, entregáveis, reteste e responsáveis.
 5. Preencha proposta com valores seus, conforme tempo, deslocamento e quantidade de ativos.
 6. Só comece após termo assinado e validade conferida.
