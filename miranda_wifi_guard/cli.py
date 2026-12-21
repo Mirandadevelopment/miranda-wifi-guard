@@ -21,7 +21,7 @@ from .engagement import (
 )
 from .history import DEFAULT_HISTORY, append_history, compare_audits, load_history, score_trend
 from .report import render_html
-from .scanner import ScanError, load_networks_json, scan_with_nmcli
+from .scanner import ScanError, load_networks_json, scan_visible_networks
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -42,7 +42,7 @@ def build_parser() -> argparse.ArgumentParser:
     source.add_argument(
         "--scan",
         action="store_true",
-        help="listar redes visíveis com nmcli no Linux, sem conectar",
+        help="listar redes reais visíveis (netsh no Windows, nmcli no Linux), sem conectar",
     )
     audit.add_argument("--output-dir", default="reports", help="pasta dos relatórios")
     audit.add_argument("--history", default=str(DEFAULT_HISTORY), help="arquivo de histórico local")
@@ -94,15 +94,17 @@ def main(argv: list[str] | None = None) -> int:
 def _run_audit(args: argparse.Namespace) -> int:
     if args.demo:
         networks = demo_networks()
-        source = "demo fictícia"
+        source = "DEMO FICTÍCIA (não são redes reais)"
+        source_kind = "demo"
     elif args.input:
         networks = load_networks_json(args.input)
         source = f"JSON importado: {args.input}"
+        source_kind = "input"
     else:
-        networks = scan_with_nmcli()
-        source = "nmcli/NetworkManager (somente listagem)"
+        networks, source = scan_visible_networks()
+        source_kind = "real_scan"
 
-    audit = build_audit(networks, source)
+    audit = build_audit(networks, source, source_kind=source_kind)
     previous_history = load_history(args.history)
     previous = previous_history[-1] if previous_history else None
     audit["comparison"] = compare_audits(audit, previous)
@@ -128,7 +130,36 @@ def _run_audit(args: argparse.Namespace) -> int:
 
     summary = audit["summary"]
     print("Miranda Wi-Fi Guard · auditoria defensiva concluída")
-    print(f"Redes analisadas: {summary['networks']}")
+    if audit.get("is_real_scan"):
+        print("FONTE: REDES REAIS visíveis neste computador (somente leitura, sem conectar).")
+    elif audit.get("is_demo"):
+        print("FONTE: DEMO FICTÍCIA. Estas redes não existem; rode audit --scan para ver redes reais.")
+    print(f"Fonte: {audit.get('source')}")
+    print(f"Redes analisadas: {summary['networks']} ponto(s) de acesso · {summary.get('unique_ssids', summary['networks'])} SSID(s)")
+    connected = summary.get("connected_networks") or []
+    if connected:
+        print(f"Conectado agora em: {', '.join(connected)}")
+    print(
+        "Vulnerabilidades de configuração: "
+        f"{summary.get('open_networks', 0)} aberta(s), "
+        f"{summary.get('weak_networks', 0)} fraca(s) no total, "
+        f"{summary.get('wpa2_without_wpa3', 0)} só WPA2, "
+        f"{summary.get('unknown_security', 0)} desconhecida(s), "
+        f"WPS não verificado em {summary.get('wps_unverified', 0)}."
+    )
+    print("Redes encontradas (conectada primeiro, depois sinal):")
+    for item in audit["results"][:15]:
+        net = item["network"]
+        mark = " [CONECTADA]" if net.get("connected") else ""
+        signal = f"{net['signal']}%" if net.get("signal") is not None else "sinal ?"
+        channel = net.get("channel") if net.get("channel") is not None else "?"
+        print(
+            f"  - {net['ssid']}{mark} · {signal} · canal {channel} · "
+            f"{net.get('authentication') or net['security']} / {net.get('encryption') or 'criptografia ?'} · "
+            f"score {item['score']}/100"
+        )
+    if len(audit["results"]) > 15:
+        print(f"  ... e mais {len(audit['results']) - 15} no dashboard.")
     print(f"Score médio: {summary['average_score']}/100 · nota {summary['grade']} · risco {summary['risk']}")
     delta = audit["comparison"].get("score_delta")
     if delta is not None:
@@ -189,13 +220,16 @@ def _correction_plan_markdown(audit: dict[str, Any]) -> str:
 def _networks_csv(audit: dict[str, Any]) -> str:
     buffer = io.StringIO()
     writer = csv.writer(buffer)
-    writer.writerow(["ssid", "bssid", "score", "grade", "risk", "security", "wps", "signal", "channel", "frequency_mhz"])
+    writer.writerow(["ssid", "bssid", "connected", "score", "grade", "risk", "security", "authentication", "encryption", "radio_type", "wps", "signal", "channel", "frequency_mhz", "receive_rate_mbps", "transmit_rate_mbps"])
     for result in audit["results"]:
         network = result["network"]
         writer.writerow([
-            network["ssid"], network["bssid"], result["score"], result["grade"],
-            result["risk"], network["security"], network["wps"], network["signal"],
+            network["ssid"], network["bssid"], network.get("connected", False),
+            result["score"], result["grade"], result["risk"], network["security"],
+            network.get("authentication", ""), network.get("encryption", ""),
+            network.get("radio_type", ""), network["wps"], network["signal"],
             network["channel"], network["frequency_mhz"],
+            network.get("receive_rate_mbps"), network.get("transmit_rate_mbps"),
         ])
     return buffer.getvalue()
 

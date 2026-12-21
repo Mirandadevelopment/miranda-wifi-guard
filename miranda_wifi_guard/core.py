@@ -23,6 +23,13 @@ class Network:
     wps: bool | None = None
     vendor: str = ""
     notes: str = ""
+    authentication: str = ""
+    encryption: str = ""
+    radio_type: str = ""
+    connected: bool = False
+    receive_rate_mbps: float | None = None
+    transmit_rate_mbps: float | None = None
+    interface_name: str = ""
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "Network":
@@ -31,6 +38,11 @@ class Network:
         ssid = str(data.get("ssid") or data.get("SSID") or "").strip()
         if not ssid:
             raise ValueError("rede sem SSID")
+        authentication = str(data.get("authentication") or data.get("auth") or "").strip()
+        encryption = str(data.get("encryption") or data.get("cipher") or "").strip()
+        raw_security = str(data.get("security") or data.get("SECURITY") or "").strip()
+        if not raw_security and (authentication or encryption):
+            raw_security = f"{authentication} {encryption}".strip()
         return cls(
             ssid=ssid,
             bssid=str(data.get("bssid") or data.get("BSSID") or "").strip(),
@@ -39,12 +51,17 @@ class Network:
             frequency_mhz=_optional_int(
                 data.get("frequency_mhz", data.get("frequency", data.get("FREQ")))
             ),
-            security=normalize_security(
-                str(data.get("security") or data.get("SECURITY") or "unknown")
-            ),
+            security=normalize_security(raw_security or "unknown"),
             wps=_optional_bool(data.get("wps", data.get("WPS"))),
             vendor=str(data.get("vendor") or "").strip(),
             notes=str(data.get("notes") or "").strip(),
+            authentication=authentication,
+            encryption=encryption,
+            radio_type=str(data.get("radio_type") or data.get("radio") or "").strip(),
+            connected=bool(data.get("connected", False)),
+            receive_rate_mbps=_optional_float(data.get("receive_rate_mbps")),
+            transmit_rate_mbps=_optional_float(data.get("transmit_rate_mbps")),
+            interface_name=str(data.get("interface_name") or "").strip(),
         )
 
 
@@ -83,6 +100,15 @@ def _optional_int(value: Any) -> int | None:
         return None
 
 
+def _optional_float(value: Any) -> float | None:
+    if value in (None, "", "--"):
+        return None
+    try:
+        return float(str(value).replace(",", ".").split()[0])
+    except (ValueError, IndexError):
+        return None
+
+
 def _optional_bool(value: Any) -> bool | None:
     if value in (None, "", "unknown", "desconhecido"):
         return None
@@ -98,12 +124,14 @@ def _optional_bool(value: Any) -> bool | None:
 
 def normalize_security(value: str) -> str:
     raw = value.strip().upper()
-    if raw in {"--", "NONE", "OPEN", "ABERTA", "SEM SENHA"}:
+    if raw in {"--", "NONE", "OPEN", "ABERTA", "SEM SENHA", "OPEN NONE", "ABERTA NENHUMA"}:
         return "open"
     text = raw.replace("_", " ").replace("-", " ")
     if not text or text in {"UNKNOWN", "DESCONHECIDA"}:
         return "unknown"
-    if text in {"--", "NONE", "OPEN", "ABERTA", "SEM SENHA"}:
+    if text in {"--", "NONE", "OPEN", "ABERTA", "SEM SENHA", "OPEN NONE", "ABERTA NENHUMA", "OPEN NENHUMA"}:
+        return "open"
+    if ("OPEN" in text or "ABERTA" in text) and ("NONE" in text or "NENHUMA" in text):
         return "open"
     has_wpa3 = "WPA3" in text or "SAE" in text
     has_wpa2 = "WPA2" in text
@@ -192,6 +220,32 @@ def analyze_network(network: Network, peers: Iterable[Network] = ()) -> AuditRes
             "Confirme a configuração no roteador e use WPA3 quando possível.",
         ))
 
+    encryption_upper = (network.encryption or "").upper()
+    security_upper = security.upper()
+    if "TKIP" in encryption_upper or "TKIP" in security_upper:
+        score -= 20
+        findings.append(Finding(
+            "high",
+            "Criptografia TKIP legada",
+            "TKIP é antigo, limita desempenho e enfraquece a configuração mesmo com WPA2.",
+            "No roteador autorizado, troque TKIP ou modo misto por AES/CCMP; prefira WPA3 ou WPA2/WPA3.",
+        ))
+    elif encryption_upper in {"UNKNOWN", "DESCONHECIDA", "DESCONHECIDO"}:
+        score -= 10
+        findings.append(Finding(
+            "medium",
+            "Criptografia desconhecida",
+            "O sistema não confirmou o algoritmo de criptografia desta rede.",
+            "Confira autenticação e criptografia no roteador autorizado; prefira WPA3 com AES/CCMP ou GCMP.",
+        ))
+    elif security != "open" and not encryption_upper and network.authentication:
+        findings.append(Finding(
+            "info",
+            "Algoritmo de criptografia não informado",
+            "A autenticação foi lida, mas o sistema não informou AES/CCMP, TKIP ou outro algoritmo.",
+            "Confirme no roteador autorizado e desative TKIP se estiver ativo.",
+        ))
+
     if network.wps is True:
         score -= 25
         findings.append(Finding(
@@ -203,13 +257,17 @@ def analyze_network(network: Network, peers: Iterable[Network] = ()) -> AuditRes
     elif network.wps is None:
         findings.append(Finding(
             "info",
-            "WPS não informado",
-            "A fonte de dados não confirmou o estado do WPS.",
-            "Verifique manualmente e deixe o WPS desativado.",
+            "WPS não verificado",
+            "O Windows/Linux não forneceu evidência confiável do estado do WPS nesta leitura. Não afirmamos que esteja ligado ou desligado.",
+            "Confira no painel do roteador próprio ou autorizado e deixe o WPS desativado.",
         ))
 
     ssid_lower = network.ssid.lower()
-    default_markers = ("tplink", "tp-link", "dlink", "netgear", "vivo-", "claro-", "oi_", "tim_")
+    default_markers = (
+        "tplink", "tp-link", "d-link", "dlink", "netgear", "linksys", "asus_",
+        "vivo-", "vivo_", "claro-", "claro_", "oi_", "oi-", "tim_", "tim-",
+        "huawei-", "zte-", "mercusys", "intelbras", "default", "wireless",
+    )
     if any(marker in ssid_lower for marker in default_markers):
         score -= 5
         findings.append(Finding(
@@ -223,9 +281,9 @@ def analyze_network(network: Network, peers: Iterable[Network] = ()) -> AuditRes
         if network.signal >= 85:
             findings.append(Finding(
                 "info",
-                "Sinal muito forte",
-                f"Sinal informado em {network.signal}%.",
-                "Se a rede cobre área maior que o necessário, reduza a potência no roteador.",
+                "Sinal muito forte neste ponto",
+                f"Sinal de {network.signal}% onde a leitura foi feita. Isto é apenas informativo e não prova vulnerabilidade; redes fora do seu escopo não devem ser alteradas.",
+                "Somente na sua rede autorizada: se a cobertura passa muito do necessário, avalie reduzir a potência.",
             ))
         elif network.signal < 35:
             score -= 5
@@ -236,7 +294,21 @@ def analyze_network(network: Network, peers: Iterable[Network] = ()) -> AuditRes
                 "Reposicione o roteador ou avalie um ponto de acesso cabeado.",
             ))
 
-    if network.channel is not None and _is_crowded(network, list(peers)):
+    peer_list = list(peers)
+    same_ssid_bssids = {
+        (peer.bssid or "").lower()
+        for peer in peer_list
+        if peer.ssid == network.ssid and peer.bssid
+    }
+    if len(same_ssid_bssids) > 1:
+        findings.append(Finding(
+            "info",
+            "Mesmo SSID em vários pontos de acesso",
+            f"Foram vistos {len(same_ssid_bssids)} BSSIDs para este SSID. Pode ser mesh, repetidor ou vários roteadores; confirme se todos são seus/autorizados.",
+            "No inventário autorizado, identifique cada BSSID e padronize WPA3/WPA2, WPS desligado e firmware.",
+        ))
+
+    if network.channel is not None and _is_crowded(network, peer_list):
         score -= 5
         findings.append(Finding(
             "low",
@@ -295,8 +367,20 @@ def _risk(score: int) -> str:
     return "crítico"
 
 
-def build_audit(networks: list[Network], source: str) -> dict[str, Any]:
+def build_audit(
+    networks: list[Network],
+    source: str,
+    source_kind: str = "input",
+) -> dict[str, Any]:
     results = [analyze_network(network, networks) for network in networks]
+    results.sort(
+        key=lambda item: (
+            not item.network.connected,
+            -(item.network.signal or -1),
+            item.score,
+            item.network.ssid.lower(),
+        )
+    )
     average = round(sum(item.score for item in results) / len(results)) if results else 0
     severity_order = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
     actions: list[dict[str, str]] = []
@@ -318,6 +402,9 @@ def build_audit(networks: list[Network], source: str) -> dict[str, Any]:
         "author": "Allan Miranda (Mirandadeveloper)",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "source": source,
+        "source_kind": source_kind,
+        "is_real_scan": source_kind == "real_scan",
+        "is_demo": source_kind == "demo",
         "authorized_use_only": True,
         "summary": {
             "networks": len(results),
@@ -329,6 +416,19 @@ def build_audit(networks: list[Network], source: str) -> dict[str, Any]:
                 for finding in result.findings
                 if finding.severity in {"critical", "high"}
             ),
+            "open_networks": sum(1 for item in results if item.network.security == "open"),
+            "weak_networks": sum(
+                1 for item in results
+                if item.network.security in {"open", "WEP", "WPA"}
+                or "TKIP" in (item.network.encryption or "").upper()
+            ),
+            "wpa2_without_wpa3": sum(1 for item in results if item.network.security == "WPA2"),
+            "unknown_security": sum(1 for item in results if item.network.security == "unknown"),
+            "wps_unverified": sum(1 for item in results if item.network.wps is None),
+            "connected_networks": [
+                item.network.ssid for item in results if item.network.connected
+            ],
+            "unique_ssids": len({item.network.ssid for item in results}),
         },
         "results": [result.to_dict() for result in results],
         "priority_actions": actions,

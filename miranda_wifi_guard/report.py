@@ -18,6 +18,49 @@ SEVERITY_LABEL = {
 def render_html(audit: dict[str, Any], history: list[dict[str, Any]] | None = None) -> str:
     summary = audit["summary"]
     cards = "\n".join(_network_card(item) for item in audit["results"])
+    is_real = bool(audit.get("is_real_scan"))
+    is_demo = bool(audit.get("is_demo")) or "demo" in str(audit.get("source", "")).lower()
+    if is_real:
+        source_banner = (
+            "<section class='panel notice' style='margin-bottom:18px'>"
+            "<h2>Redes reais encontradas neste computador</h2>"
+            f"<p><strong>{summary['networks']} ponto(s) de acesso</strong> e "
+            f"<strong>{summary.get('unique_ssids', summary['networks'])} SSID(s)</strong> lidos do sistema, "
+            "somente leitura, sem conectar e sem testar senha. "
+            f"Abertas: <strong>{summary.get('open_networks', 0)}</strong> · "
+            f"fracas no total: <strong>{summary.get('weak_networks', 0)}</strong> · "
+            f"só WPA2: <strong>{summary.get('wpa2_without_wpa3', 0)}</strong> · "
+            f"WPS não verificado: <strong>{summary.get('wps_unverified', 0)}</strong>.</p>"
+            "<p>Corrija apenas rede própria ou autorizada. Rede de vizinho aparece como metadado visível; não tente entrar nela.</p></section>"
+        )
+    elif is_demo:
+        source_banner = (
+            "<section class='panel notice' style='margin-bottom:18px'>"
+            "<h2>DEMO FICTÍCIA</h2><p>Estas redes não existem. Para ver as redes reais ao alcance, "
+            "rode <strong>audit --scan</strong> no Windows ou Linux, ou dê dois cliques em INICIAR.bat no Windows.</p></section>"
+        )
+    else:
+        source_banner = ""
+    real_rows = "\n".join(
+        "<tr>"
+        f"<td><strong>{html.escape(item['network']['ssid'])}</strong>"
+        + (" <span class='pill info'>Conectada</span>" if item['network'].get('connected') else "")
+        + f"<br><span>{html.escape(item['network'].get('bssid') or '')}</span></td>"
+        f"<td>{(str(item['network']['signal']) + '%') if item['network'].get('signal') is not None else '?'}</td>"
+        f"<td>{item['network'].get('channel') if item['network'].get('channel') is not None else '?'}</td>"
+        f"<td>{html.escape(item['network'].get('authentication') or item['network']['security'])} / "
+        f"{html.escape(item['network'].get('encryption') or 'não informada')}</td>"
+        f"<td>{html.escape(item['network'].get('radio_type') or 'não informado')}</td>"
+        f"<td><strong>{item['score']}/100</strong><br>{html.escape(item['risk'])}</td>"
+        "</tr>"
+        for item in audit["results"]
+    )
+    real_table = (
+        "<section class='panel' style='margin-bottom:18px'><h2>Redes disponíveis e vulnerabilidades</h2>"
+        "<table><thead><tr><th>SSID / BSSID</th><th>Sinal</th><th>Canal</th>"
+        "<th>Autenticação / criptografia</th><th>Rádio</th><th>Score</th></tr></thead>"
+        f"<tbody>{real_rows}</tbody></table></section>"
+    )
     actions = "\n".join(
         f"<li><span class='pill {html.escape(item['severity'])}'>"
         f"{SEVERITY_LABEL.get(item['severity'], item['severity'])}</span>"
@@ -86,6 +129,7 @@ table{{width:100%;border-collapse:collapse}}th,td{{text-align:left;padding:11px;
 </head>
 <body><main class="wrap">
 <header><div><div class="eyebrow">Mirandadeveloper · Segurança defensiva</div><h1>Miranda Wi-Fi Guard</h1><p>Gerenciamento e auditoria da sua rede própria ou autorizada. Sem invasão, sem captura de senha.</p></div><div class="pill info">Uso autorizado</div></header>
+{source_banner}
 <section class="hero">
 <div class="panel"><h2>Resumo da auditoria</h2><div class="score">{summary['average_score']}/100</div><p>Nota geral <strong>{html.escape(summary['grade'])}</strong> · risco <strong>{html.escape(summary['risk'])}</strong> · {summary['networks']} rede(s) analisada(s) · {summary['critical_or_high']} alerta(s) crítico/alto.</p><p>Fonte: {html.escape(str(audit.get('source', '')))}<br>Gerado em: {html.escape(str(audit.get('generated_at', '')))}</p></div>
 <div class="panel notice"><h2>Como usar este relatório</h2><p>Corrija primeiro os alertas críticos e altos. Depois rode novamente e compare o histórico. A ferramenta avalia metadados e configuração informada; ela não prova que uma rede está invulnerável.</p></div>
@@ -96,6 +140,7 @@ table{{width:100%;border-collapse:collapse}}th,td{{text-align:left;padding:11px;
 </section>
 <section class="panel" style="margin-bottom:18px"><h2>Plano de correção passo a passo</h2><ol class="actions">{plan_items}</ol></section>
 <section class="panel" style="margin-bottom:18px"><h2>Alertas priorizados</h2><ol class="actions">{actions}</ol></section>
+{real_table}
 <section class="grid">{cards}</section>
 <section class="panel" style="margin-top:18px"><h2>Histórico local</h2><table><thead><tr><th>Data UTC</th><th>Fonte</th><th>Redes</th><th>Score</th></tr></thead><tbody>{history_rows}</tbody></table></section>
 <footer>Feito por Allan Miranda, como Mirandadeveloper. Audite apenas redes próprias ou com autorização expressa.</footer>
@@ -113,7 +158,7 @@ def _network_card(result: dict[str, Any]) -> str:
         f"<p class='action'><strong>Ação:</strong> {html.escape(item['action'])}</p></div>"
         for item in result["findings"]
     )
-    wps = {True: "Ativado", False: "Desativado", None: "Não informado"}[network.get("wps")]
+    wps = {True: "Ativado", False: "Desativado", None: "Não verificado"}[network.get("wps")]
     signal = f"{network['signal']}%" if network.get("signal") is not None else "Não informado"
     channel = network.get("channel") if network.get("channel") is not None else "Não informado"
     frequency = (
@@ -132,6 +177,10 @@ def _network_card(result: dict[str, Any]) -> str:
 <div><span>Canal</span><strong>{channel}</strong></div>
 <div><span>Frequência</span><strong>{frequency}</strong></div>
 <div><span>Equipamento</span><strong>{html.escape(network.get('vendor') or 'Não informado')}</strong></div>
+<div><span>Autenticação</span><strong>{html.escape(network.get('authentication') or 'Não informada')}</strong></div>
+<div><span>Criptografia</span><strong>{html.escape(network.get('encryption') or 'Não informada')}</strong></div>
+<div><span>Tipo de rádio</span><strong>{html.escape(network.get('radio_type') or 'Não informado')}</strong></div>
+<div><span>Estado</span><strong>{'Conectada agora' if network.get('connected') else 'Visível, não conectada'}</strong></div>
 </div>{findings}</article>"""
 
 
