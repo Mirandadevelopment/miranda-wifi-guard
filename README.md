@@ -34,6 +34,34 @@ py -3 -m miranda_wifi_guard engagement --demo --output-dir reports-profissional
 
 Depois abra `reports\dashboard.html`. O relatório profissional fica em `reports-profissional\relatorio-executivo.html`.
 
+### Se o Windows bloquear o `INICIAR.bat`
+
+Se aparecer **“O Controle de Aplicativo Inteligente bloqueou um arquivo que pode não ser seguro”**, é o Windows desconfiando de arquivo `.bat` baixado da internet. Não significa que o projeto esteja quebrado. Faça assim, sem enfraquecer a segurança:
+
+1. Clique em **OK** para fechar o aviso.
+2. Clique com o **botão direito** em `INICIAR.bat` e abra **Propriedades**.
+3. Na aba **Geral**, se existir a opção **Desbloquear** na parte de baixo, marque ela, clique em **Aplicar** e depois em **OK**.
+4. Dê **dois cliques** em `INICIAR.bat` de novo.
+
+Se não houver **Desbloquear**, ou se continuar bloqueando mesmo depois disso, abra o Prompt de Comando já dentro da pasta extraída, aquela que contém `INICIAR.bat`, e rode:
+
+```bat
+INICIAR.bat
+```
+
+Se ainda assim não abrir, use o jeito manual completo. Primeiro instale o Python oficial pelo `winget`, depois rode a demonstração com `py -3`, um comando de cada vez:
+
+```bat
+winget install -e --id Python.Python.3.12 --source winget --scope user --silent --accept-package-agreements --accept-source-agreements
+py -3 --version
+py -3 -m miranda_wifi_guard audit --demo
+py -3 -m miranda_wifi_guard engagement --demo --output-dir reports-profissional
+```
+
+Depois abra `reports\dashboard.html`.
+
+> **Não desligue o Controle de Aplicativo Inteligente só por causa deste arquivo.** Depois de desligado, reativar pode exigir reinstalação ou reset do Windows. Use o **Desbloquear** nas Propriedades ou os comandos manuais acima.
+
 ## Por que este projeto existe
 
 Muita gente só descobre que o roteador está mal configurado depois do problema: WPS ligado, rede aberta, criptografia antiga, SSID padrão, canal congestionado e nenhuma rotina de revisão.
