@@ -1,6 +1,6 @@
 # Miranda Wi-Fi Guard
 
-**Auditoria defensiva de Wi-Fi e pacote profissional de engajamento autorizado para empresas e provedores locais, com dashboard premium, score de risco, inventário, checklist, achados, plano de correção, reteste e relatórios executivo/técnico.**
+**Sistema local de auditoria defensiva de Wi-Fi (v0.4.0): redes reais ao vivo no navegador, seleção de Wi-Fi com vulnerabilidades e correção passo a passo, gráficos, testes defensivos, cliente autorizado, plano de correção, reteste e relatórios executivo/técnico.**
 
 Feito por **Allan Miranda**, como **Mirandadeveloper**, em Magé, RJ.
 
@@ -16,7 +16,7 @@ No Windows, **não use `python3`**. Esse comando costuma cair no atalho da Micro
 2. Abra a pasta **Downloads** e extraia o ZIP inteiro. Não rode de dentro do ZIP.
 3. Entre na pasta extraída até encontrar, lado a lado, `INICIAR.bat`, `README.md` e a pasta `miranda_wifi_guard`. Se aparecer uma pasta dentro da outra, como `miranda-wifi-guard-main\miranda-wifi-guard-main`, é essa pasta de dentro que vale.
 4. Dê **dois cliques em `INICIAR.bat`**.
-5. Ele faz tudo sozinho e já inicia em seguida: procura o Python 3.10 ou mais novo; se não tiver, instala o Python 3.12 oficial automaticamente pelo `winget` da Microsoft e, se o `winget` faltar ou falhar, baixa o instalador oficial do python.org e instala para o seu usuário. Depois ele confere as dependências, **lista as redes reais visíveis neste Windows** com `netsh wlan show networks mode=bssid` e `netsh wlan show interfaces` (somente leitura, sem conectar e sem testar senha), gera o pacote profissional fictício rotulado e abre `reports\dashboard.html`. Se o scan real falhar ou não houver Wi-Fi, ele explica o motivo e só então gera uma **demo fictícia claramente rotulada** para conhecer a tela. Não precisa fechar a janela nem digitar comando.
+5. Ele faz tudo sozinho e já inicia em seguida: procura o Python 3.10 ou mais novo; se não tiver, instala o Python 3.12 oficial automaticamente pelo `winget` da Microsoft e, se o `winget` faltar ou falhar, baixa o instalador oficial do python.org e instala para o seu usuário. Depois ele confere as dependências e **abre o sistema local no seu navegador**, em `http://127.0.0.1:8765/`, somente neste computador. Deixe a janela preta aberta enquanto usa; para encerrar, feche a janela ou pressione Ctrl+C nela. Se o sistema não abrir, ele gera de reserva o dashboard em arquivo, com scan real ou **demo fictícia claramente rotulada**.
 
 O projeto **não usa bibliotecas externas**, então não há dependência para baixar hoje. Se um dia existir um `requirements.txt`, o `INICIAR.bat` instala ele automaticamente antes de iniciar.
 
@@ -28,11 +28,10 @@ Abra o Prompt de Comando já dentro da pasta extraída, aquela que contém `INIC
 
 ```bat
 py -3 --version
-py -3 -m miranda_wifi_guard audit --scan
-py -3 -m miranda_wifi_guard engagement --demo --output-dir reports-profissional
+py -3 -m miranda_wifi_guard serve
 ```
 
-Depois abra `reports\dashboard.html`. Você verá no topo **“Redes reais encontradas neste computador”**, a rede conectada destacada, tabela com SSID, BSSID, sinal, canal, autenticação, criptografia, tipo de rádio e score, além de cards com vulnerabilidades de configuração. O relatório profissional fictício fica em `reports-profissional\relatorio-executivo.html`.
+O navegador abre o sistema local em `http://127.0.0.1:8765/`. Clique em **Escanear redes reais agora**, selecione um Wi-Fi e analise. Para gerar só o dashboard em arquivo, sem sistema, use `py -3 -m miranda_wifi_guard audit --scan` e abra `reports\dashboard.html`.
 
 ### Se o Windows bloquear o `INICIAR.bat`
 
@@ -54,13 +53,24 @@ Se ainda assim não abrir, use o jeito manual completo. Primeiro instale o Pytho
 ```bat
 winget install -e --id Python.Python.3.12 --source winget --scope user --silent --accept-package-agreements --accept-source-agreements
 py -3 --version
-py -3 -m miranda_wifi_guard audit --scan
-py -3 -m miranda_wifi_guard engagement --demo --output-dir reports-profissional
+py -3 -m miranda_wifi_guard serve
 ```
 
-Depois abra `reports\dashboard.html`.
+O navegador abre o sistema local. Se preferir arquivo, rode `py -3 -m miranda_wifi_guard audit --scan` e abra `reports\dashboard.html`.
 
 > **Não desligue o Controle de Aplicativo Inteligente só por causa deste arquivo.** Depois de desligado, reativar pode exigir reinstalação ou reset do Windows. Use o **Desbloquear** nas Propriedades ou os comandos manuais acima.
+
+## Sistema local: como usar de verdade
+
+Com o sistema aberto no navegador (`INICIAR.bat` no Windows, ou `py -3 -m miranda_wifi_guard serve` / `python3 -m miranda_wifi_guard serve` no Linux), são 3 passos:
+
+1. **Escanear redes reais agora.** O sistema lista os Wi-Fi visíveis neste computador (Windows: `netsh`; Linux: `nmcli`), somente leitura de metadados, sem conectar e sem testar senha. Se vier zero rede, a tela mostra diagnóstico: Wi-Fi ligado, serviço WLAN, permissão de localização do Windows, adaptador/driver.
+2. **Clique num Wi-Fi para analisar.** A seleção fica guardada entre scans. Você vê score, risco, vulnerabilidades com impacto e correção passo a passo, checklist marcável e o botão **Executar testes defensivos**: criptografia, WPS, SSID padrão, canal, sinal, inventário de BSSIDs e, somente na rede em que este computador já está conectado, latência até o gateway identificado. Resultado: passa, atenção, falha ou não verificado. Nada de varrer dispositivos nem testar senha.
+3. **Ligue a atualização automática** em 5, 10 ou 30 segundos, com pausa, e acompanhe ao vivo: gráfico de sinal da rede selecionada, canais congestionados, distribuição de segurança e evolução do score. Busque, filtre por risco/segurança/canal e ordene por sinal ou score. Exporte JSON/CSV ou copie o resumo.
+
+Na aba **Cliente autorizado**, cadastre a empresa, o responsável, a referência e a validade do termo assinado, marque somente as redes do escopo no scan, preencha o checklist com o responsável e gere relatório executivo e técnico em HTML, Markdown e JSON, com plano de correção. Depois da correção, escaneie de novo e use **Reteste com scan atual** para provar score antes/depois. Sem autorização escrita, responsável, validade e escopo, o relatório real é bloqueado com a lista do que falta.
+
+Histórico, clientes, checklist e relatórios ficam salvos localmente em `.miranda-wifi-guard/` (fora do Git e dos relatórios públicos). Demo fictícia é sempre rotulada e separada de cliente real. O servidor escuta só em `127.0.0.1`, sem CDN e sem enviar dados para fora.
 
 ## Por que este projeto existe
 
@@ -71,7 +81,10 @@ O Miranda Wi-Fi Guard transforma metadados da rede em decisão prática:
 - score de 0 a 100 e nota de A a E;
 - alertas priorizados por severidade;
 - recomendações acionáveis em português;
-- dashboard HTML moderno, animado, responsivo e sem dependências;
+- sistema local premium no navegador: scan ao vivo com atualização automática de 5/10/30s e pausa, seleção persistente de Wi-Fi, busca, filtros e ordenação;
+- gráficos de sinal da rede selecionada, canais congestionados, distribuição de segurança e evolução do score;
+- painel de testes defensivos da rede selecionada, com passa/atenção/falha/não verificado e latência só até o gateway da rede conectada;
+- dashboard HTML em arquivo, moderno, animado, responsivo e sem dependências;
 - histórico local de auditorias;
 - comparação com a auditoria anterior;
 - tendência do score em gráfico;
@@ -255,13 +268,14 @@ Para deixar claro e proteger quem usa:
 - não faz força bruta;
 - não explora WPS;
 - não conecta em rede alheia;
+- não varre dispositivos da rede; latência só até o gateway da rede já conectada;
 - não garante que uma rede esteja invulnerável.
 
 Score alto significa boa configuração nos itens analisados. Segurança real também depende de firmware atualizado, senha forte, aparelhos confiáveis, segmentação de rede e boas práticas.
 
-## Como o dashboard se parece
+## Como o sistema se parece
 
-Sem imagem falsa: ao rodar o demo, você verá uma página escura premium com brilho ciano e violeta, score grande animado, gráfico de tendência, comparação com a auditoria anterior, plano de correção numerado, cards por rede com medidor de score, metadados e alertas coloridos por severidade. Funciona no computador e no celular, respeita redução de movimento e não usa JavaScript externo.
+Sem imagem falsa: página escura premium com brilho ciano e violeta, score geral em anel animado, contadores, cards e tabela de redes reais com sinal, canal, segurança e score, detalhe da rede selecionada com vulnerabilidades e correção passo a passo, gráficos ao vivo, testes defensivos, cliente autorizado e histórico com comparação. Responsivo, respeita redução de movimento e não usa nenhum recurso externo.
 
 ## Testes
 
@@ -269,7 +283,7 @@ Sem imagem falsa: ao rodar o demo, você verá uma página escura premium com br
 python3 -m unittest discover -s tests -v
 ```
 
-Os testes cobrem normalização de segurança, rede aberta, WPS, comparação, parsers do `netsh` em português/inglês e do `nmcli`, CLI, histórico, exportações, autorização vencida/ausente, rede fora do escopo, demo fictícia, relatórios profissionais e precificação editável.
+Os testes cobrem normalização de segurança, rede aberta, WPS, comparação, parsers do `netsh` em português/inglês e do `nmcli`, CLI, histórico, exportações, autorização vencida/ausente, rede fora do escopo, demo fictícia, relatórios profissionais, precificação editável, servidor/API local, diagnóstico de zero redes, testes defensivos, ping ao gateway, persistência de checklist/cliente e relatório com reteste.
 
 ## Estrutura
 
@@ -282,6 +296,10 @@ miranda_wifi_guard/
   report.py     dashboard HTML premium
   scanner.py    JSON, netsh no Windows e nmcli no Linux
   engagement.py engajamento autorizado, relatórios, proposta e termo
+  webapp.py     servidor local 127.0.0.1 e API JSON interna
+  webui.py      interface premium embutida, sem CDN
+  storage.py    persistência local em .miranda-wifi-guard/
+  defensive_tests.py testes defensivos e latência ao gateway
 tests/          testes automatizados
 examples/       inventário e engajamentos JSON de exemplo
 docs/           uso autorizado, proposta, termo e venda para provedores

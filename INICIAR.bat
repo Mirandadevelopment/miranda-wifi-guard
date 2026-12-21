@@ -1,12 +1,12 @@
 @echo off
 setlocal EnableExtensions
-title Miranda Wi-Fi Guard - Redes reais
+title Miranda Wi-Fi Guard - Sistema local
 cd /d "%~dp0"
 set "LOG=%CD%\iniciar-log.txt"
 echo Miranda Wi-Fi Guard - inicio em %DATE% %TIME% > "%LOG%"
 
 echo ============================================================
-echo  Miranda Wi-Fi Guard - auditoria defensiva autorizada
+echo  Miranda Wi-Fi Guard - sistema local de auditoria defensiva
 echo  Por Allan Miranda, Mirandadeveloper
 echo ============================================================
 echo.
@@ -14,8 +14,10 @@ echo Este arquivo faz tudo sozinho:
 echo   1. Procura o Python 3.10 ou mais novo.
 echo   2. Se nao tiver, instala o Python 3.12 oficial.
 echo   3. Confere as dependencias do projeto.
-echo   4. Lista as REDES REAIS visiveis neste Windows e abre o dashboard.
-echo   5. Se o scan falhar, gera DEMO FICTICIA rotulada e explica o motivo.
+echo   4. Abre o SISTEMA LOCAL no navegador, em 127.0.0.1.
+echo   5. No sistema voce escaneia redes reais ao vivo, seleciona
+echo      um Wi-Fi, ve vulnerabilidades, graficos e testes.
+echo   6. Se o sistema nao abrir, gera relatorio/demo de reserva.
 echo.
 echo O projeto nao usa bibliotecas externas. Se um dia existir
 echo um arquivo requirements.txt, ele sera instalado aqui.
@@ -33,7 +35,6 @@ where winget >nul 2>&1
 if errorlevel 1 goto :fallback_download
 
 echo Instalando pelo winget oficial da Microsoft...
-echo winget install -e --id Python.Python.3.12 --source winget --scope user --silent --accept-package-agreements --accept-source-agreements >> "%LOG%"
 winget install -e --id Python.Python.3.12 --source winget --scope user --silent --accept-package-agreements --accept-source-agreements >> "%LOG%" 2>&1
 set "WINGET_RC=%ERRORLEVEL%"
 echo winget terminou com codigo %WINGET_RC%. >> "%LOG%"
@@ -50,8 +51,6 @@ set "PY_URL=https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe"
 set "PY_INSTALLER=%TEMP%\python-3.12.10-amd64.exe"
 echo Baixando o instalador oficial:
 echo %PY_URL%
-echo Download: %PY_URL% para %PY_INSTALLER% >> "%LOG%"
-
 powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri '%PY_URL%' -OutFile '%PY_INSTALLER%' -UseBasicParsing" >> "%LOG%" 2>&1
 if errorlevel 1 (
     echo PowerShell nao baixou. Tentando com curl...
@@ -87,42 +86,46 @@ if exist "requirements.txt" (
 )
 echo.
 
-echo [1 de 2] Listando REDES REAIS visiveis neste Windows...
-echo Somente leitura pelo netsh: nao conecta e nao testa senha.
-%PY_CMD% -m miranda_wifi_guard audit --scan
-if not errorlevel 1 goto :scan_ok
+echo Abrindo o SISTEMA LOCAL Miranda Wi-Fi Guard...
+echo Ele roda somente neste computador, em http://127.0.0.1:8765/
+echo O navegador abre sozinho. Para encerrar, feche esta janela
+echo ou pressione Ctrl+C aqui.
+echo.
+echo No sistema: clique em "Escanear redes reais agora", ligue a
+echo atualizacao automatica se quiser, e clique num Wi-Fi para
+echo analisar vulnerabilidades, graficos e testes defensivos.
+echo.
+%PY_CMD% -m miranda_wifi_guard serve --port 8765
+if not errorlevel 1 goto :fim_ok
 
 echo.
 echo ============================================================
-echo  SCAN REAL NAO LISTOU REDES NESTE COMPUTADOR
+echo  O SISTEMA LOCAL NAO ABRIU. GERANDO RESERVA...
 echo ============================================================
-echo Confira Wi-Fi ligado, adaptador/driver e, no Windows 11,
-echo Privacidade e seguranca ^> Localizacao.
-echo Para voce conhecer a tela, vou gerar agora uma
-echo DEMO FICTICIA, claramente rotulada. Nao sao redes reais.
+echo Vou listar as redes reais e gerar o dashboard em arquivo.
+echo Se o scan falhar, gero DEMO FICTICIA rotulada e explico.
 echo.
+%PY_CMD% -m miranda_wifi_guard audit --scan
+if not errorlevel 1 goto :reserva_ok
+echo.
+echo Scan real nao listou redes. Confira Wi-Fi ligado, servico
+echo WLAN, driver e Privacidade e seguranca ^> Localizacao.
+echo Gerando DEMO FICTICIA rotulada so para conhecer a tela...
 %PY_CMD% -m miranda_wifi_guard audit --demo
 if errorlevel 1 goto :erro_demo
 
-:scan_ok
-echo.
-echo [2 de 2] Gerando o pacote profissional de demonstracao ficticia...
+:reserva_ok
 %PY_CMD% -m miranda_wifi_guard engagement --demo --output-dir reports-profissional
-if errorlevel 1 goto :erro_engagement
-
 if not exist "reports\dashboard.html" goto :erro_dashboard
-
 echo.
-echo ============================================================
-echo  SUCESSO! Dashboard gerado. Confira no topo se e rede real ou demo.
-echo ============================================================
-echo  Dashboard: %CD%\reports\dashboard.html
-echo  Relatorio profissional: %CD%\reports-profissional\relatorio-executivo.html
-echo  Log desta execucao: %LOG%
-echo.
-echo Abrindo o dashboard no seu navegador...
+echo Dashboard de reserva: %CD%\reports\dashboard.html
 start "" "%CD%\reports\dashboard.html"
+pause
+exit /b 0
+
+:fim_ok
 echo.
+echo Sistema encerrado. Seus dados locais ficaram salvos.
 pause
 exit /b 0
 
@@ -177,13 +180,6 @@ exit /b 1
 echo.
 echo ERRO ao gerar auditoria/demo. Confira se extraiu o ZIP inteiro
 echo e se INICIAR.bat esta junto de README.md e miranda_wifi_guard.
-echo Log: %LOG%
-pause
-exit /b 1
-
-:erro_engagement
-echo.
-echo ERRO ao gerar o pacote profissional. Veja a mensagem acima.
 echo Log: %LOG%
 pause
 exit /b 1
