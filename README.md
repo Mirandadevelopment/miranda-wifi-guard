@@ -1,0 +1,258 @@
+# Miranda Wi-Fi Guard
+
+**Auditoria defensiva de Wi-Fi e pacote profissional de engajamento autorizado para empresas e provedores locais, com dashboard premium, score de risco, inventário, checklist, achados, plano de correção, reteste e relatórios executivo/técnico.**
+
+Feito por **Allan Miranda**, como **Mirandadeveloper**, em Magé, RJ.
+
+> Use apenas na sua rede ou em rede com autorização expressa. Esta ferramenta **não quebra senhas, não invade Wi-Fi e não captura tráfego**. Ela ajuda você a encontrar configuração fraca e corrigir antes que vire problema.
+
+## Por que este projeto existe
+
+Muita gente só descobre que o roteador está mal configurado depois do problema: WPS ligado, rede aberta, criptografia antiga, SSID padrão, canal congestionado e nenhuma rotina de revisão.
+
+O Miranda Wi-Fi Guard transforma metadados da rede em decisão prática:
+
+- score de 0 a 100 e nota de A a E;
+- alertas priorizados por severidade;
+- recomendações acionáveis em português;
+- dashboard HTML moderno, animado, responsivo e sem dependências;
+- histórico local de auditorias;
+- comparação com a auditoria anterior;
+- tendência do score em gráfico;
+- plano de correção passo a passo;
+- exportação em HTML, JSON, CSV e Markdown;
+- modo demo rico com redes fictícias;
+- importação de inventário JSON;
+- listagem de redes visíveis no Linux com `nmcli`, sem conectar em nenhuma;
+- Python puro, sem bibliotecas externas;
+- gerenciamento de engajamento autorizado com cliente, responsável, validade, escopo e ativos;
+- checklist defensivo, achados por severidade, responsáveis, prazos e status de reteste;
+- relatórios executivo e técnico em HTML e Markdown;
+- proposta comercial e termo de autorização editáveis, sem preço fechado inventado.
+
+## Demonstração rápida
+
+Requer Python 3.10 ou mais novo.
+
+```bash
+git clone <URL-DO-REPOSITORIO>
+cd miranda-wifi-guard
+python3 -m miranda_wifi_guard audit --demo
+```
+
+Abra o arquivo gerado:
+
+```text
+reports/dashboard.html
+```
+
+Também serão gerados:
+
+```text
+reports/audit.json
+reports/networks.csv
+reports/plano-de-correcao.md
+```
+
+## Instalação como comando
+
+```bash
+python3 -m pip install .
+miranda-wifi-guard audit --demo
+```
+
+## Auditar sua rede
+
+### Opção 1: Linux com NetworkManager
+
+Lista redes visíveis com `nmcli`, apenas leitura de metadados. Não conecta, não autentica e não tenta senha.
+
+```bash
+python3 -m miranda_wifi_guard audit --scan
+```
+
+Observação honesta: o `nmcli` normalmente não informa WPS. Nesse caso o relatório marca WPS como não informado e pede verificação manual no roteador.
+
+### Opção 2: importar JSON
+
+Ideal para Windows, macOS, inventário manual ou dados coletados com autorização.
+
+```bash
+python3 -m miranda_wifi_guard sample --output minhas-redes.json
+# edite minhas-redes.json com dados reais da sua rede autorizada
+python3 -m miranda_wifi_guard audit --input minhas-redes.json
+```
+
+Exemplo pronto em [`examples/redes-exemplo.json`](examples/redes-exemplo.json).
+
+Formato:
+
+```json
+{
+  "networks": [
+    {
+      "ssid": "MinhaRede-5G",
+      "bssid": "AA:BB:CC:DD:EE:FF",
+      "signal": 78,
+      "channel": 44,
+      "frequency_mhz": 5220,
+      "security": "WPA3",
+      "wps": false,
+      "vendor": "Modelo do roteador",
+      "notes": "Rede própria"
+    }
+  ]
+}
+```
+
+## Pacote profissional para empresas e provedores locais
+
+Hacker ético, neste projeto, significa **autorização escrita, escopo fechado, evidência defensiva, correção e reteste**. É o pacote para vender cibersegurança a empresas, lojas e provedores de roteador do bairro sem invadir rede de cliente final, vizinho ou terceiro.
+
+Demonstração comercial totalmente fictícia e rotulada:
+
+```bash
+python3 -m miranda_wifi_guard engagement --demo --output-dir reports-profissional
+```
+
+Abra `reports-profissional/relatorio-executivo.html`. Também serão gerados relatório técnico HTML/Markdown, JSON do engajamento, proposta comercial e termo de autorização.
+
+Para um cliente real, gere o modelo, preencha somente dados verdadeiros e valide antes de trabalhar:
+
+```bash
+python3 -m miranda_wifi_guard engagement --template --output engajamento-cliente.json
+# preencha cliente, responsável, autorização, validade, escopo, ativos, redes e checklist
+python3 -m miranda_wifi_guard engagement --input engajamento-cliente.json --validate-only
+python3 -m miranda_wifi_guard engagement --input engajamento-cliente.json --output-dir reports-cliente
+```
+
+A validação bloqueia relatório real sem autorização escrita, responsável, referência do termo, validade vigente, escopo e inventário. Rede fora do escopo também é rejeitada.
+
+O JSON editável controla:
+
+- cliente/empresa e responsável que autoriza;
+- documento, início e validade da autorização;
+- locais, SSIDs, BSSIDs, exclusões e janela de trabalho;
+- inventário de roteadores/pontos de acesso;
+- checklist de firmware, credenciais padrão, WPS, criptografia, senha, rede de visitas, gestão remota, inventário, backup e revisão;
+- achados, severidade, evidência, recomendação, responsável, prazo e status;
+- reteste com novas redes/checklist, score antes/depois e itens resolvidos, persistentes ou novos;
+- precificação apenas como campos editáveis. O total só aparece quando Allan preencher quantidade, preço, desconto e taxas.
+
+Modelos e roteiro de venda:
+
+- [`docs/modelo-proposta-comercial.md`](docs/modelo-proposta-comercial.md)
+- [`docs/termo-autorizacao.md`](docs/termo-autorizacao.md)
+- [`docs/venda-para-empresas-e-provedores.md`](docs/venda-para-empresas-e-provedores.md)
+- [`examples/engajamento-modelo.json`](examples/engajamento-modelo.json)
+- [`examples/engajamento-demo-ficticio.json`](examples/engajamento-demo-ficticio.json)
+
+## Gerenciamento de auditorias
+
+Cada auditoria entra no histórico local, por padrão em `.miranda-wifi-guard/history.json`.
+
+```bash
+python3 -m miranda_wifi_guard history
+python3 -m miranda_wifi_guard history --json
+```
+
+Na auditoria seguinte, o dashboard mostra:
+
+- variação do score;
+- redes que melhoraram;
+- redes que pioraram;
+- redes novas e removidas;
+- gráfico de tendência das últimas auditorias.
+
+Para automação ou CI local, falhe se o score ficar abaixo do limite:
+
+```bash
+python3 -m miranda_wifi_guard audit --input minhas-redes.json --fail-under 80
+```
+
+## O que a análise verifica
+
+- rede aberta;
+- WEP e WPA antigo;
+- WPA2, transição WPA2/WPA3 e WPA3;
+- WPS ativado, desativado ou não informado;
+- SSID com aparência de padrão de fábrica;
+- sinal muito forte ou fraco;
+- canal congestionado entre redes informadas;
+- ações prioritárias e verificação após a correção.
+
+## O que ela não faz
+
+Para deixar claro e proteger quem usa:
+
+- não descobre senha de Wi-Fi;
+- não testa senha;
+- não captura handshake;
+- não faz força bruta;
+- não explora WPS;
+- não conecta em rede alheia;
+- não garante que uma rede esteja invulnerável.
+
+Score alto significa boa configuração nos itens analisados. Segurança real também depende de firmware atualizado, senha forte, aparelhos confiáveis, segmentação de rede e boas práticas.
+
+## Como o dashboard se parece
+
+Sem imagem falsa: ao rodar o demo, você verá uma página escura premium com brilho ciano e violeta, score grande animado, gráfico de tendência, comparação com a auditoria anterior, plano de correção numerado, cards por rede com medidor de score, metadados e alertas coloridos por severidade. Funciona no computador e no celular, respeita redução de movimento e não usa JavaScript externo.
+
+## Testes
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+Os testes cobrem normalização de segurança, rede aberta, WPS, comparação, parser do `nmcli`, CLI, histórico, exportações, autorização vencida/ausente, rede fora do escopo, demo fictícia, relatórios profissionais e precificação editável.
+
+## Estrutura
+
+```text
+miranda_wifi_guard/
+  cli.py        comandos e exportações
+  core.py       score, achados e recomendações
+  demo.py       redes fictícias de demonstração
+  history.py    histórico, comparação e tendência
+  report.py     dashboard HTML premium
+  scanner.py    JSON e nmcli
+  engagement.py engajamento autorizado, relatórios, proposta e termo
+tests/          testes automatizados
+examples/       inventário e engajamentos JSON de exemplo
+docs/           uso autorizado, proposta, termo e venda para provedores
+```
+
+## Roadmap honesto
+
+- [ ] Importadores para exportações comuns de inventário Wi-Fi.
+- [x] Engajamento autorizado para empresa/provedor, com inventário, checklist e reteste.
+- [ ] Perfis adicionais de auditoria para casa, loja e escritório.
+- [ ] Checklist guiado de firmware, senha do painel e rede de visitas.
+- [ ] Comparação visual lado a lado entre duas auditorias escolhidas.
+- [ ] Pacote publicado no PyPI após validação da comunidade.
+- [ ] Tradução completa da interface para inglês.
+
+Nada aqui promete recurso que ainda não existe. O que está marcado como pronto no README já funciona e tem teste ou demo.
+
+## Contribuir
+
+Leia [`CONTRIBUTING.md`](CONTRIBUTING.md). Contribuições defensivas, testes, acessibilidade, tradução e melhorias de relatório são bem-vindas. Recursos de invasão ou quebra de senha não serão aceitos.
+
+## Segurança e uso autorizado
+
+Leia [`SECURITY.md`](SECURITY.md) e [`docs/uso-autorizado.md`](docs/uso-autorizado.md).
+
+## Licença
+
+MIT. Veja [`LICENSE`](LICENSE).
+
+---
+
+## English summary
+
+Miranda Wi-Fi Guard is a defensive Wi-Fi audit and authorized-engagement management tool by Allan Miranda (Mirandadeveloper). It analyzes authorized network metadata, scores configuration risk, manages client scope, assets, checklists, findings, remediation and retests, tracks audit history, and exports executive/technical HTML and Markdown reports plus JSON and CSV. It does not crack passwords, capture traffic or handshakes, brute force, exploit WPS, or connect to other people's networks.
+
+```bash
+python3 -m miranda_wifi_guard audit --demo
+```
