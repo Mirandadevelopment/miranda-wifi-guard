@@ -16,11 +16,11 @@ No Windows, **não use `python3`**. Esse comando costuma cair no atalho da Micro
 2. Abra a pasta **Downloads** e extraia o ZIP inteiro. Não rode de dentro do ZIP.
 3. Entre na pasta extraída até encontrar, lado a lado, `INICIAR.bat`, `README.md` e a pasta `miranda_wifi_guard`. Se aparecer uma pasta dentro da outra, como `miranda-wifi-guard-main\miranda-wifi-guard-main`, é essa pasta de dentro que vale.
 4. Dê **dois cliques em `INICIAR.bat`**.
-5. Ele procura o Python sozinho, gera a demonstração e o pacote profissional fictício e abre `reports\dashboard.html` no navegador.
+5. Ele faz tudo sozinho e já inicia em seguida: procura o Python 3.10 ou mais novo; se não tiver, instala o Python 3.12 oficial automaticamente pelo `winget` da Microsoft e, se o `winget` faltar ou falhar, baixa o instalador oficial do python.org e instala para o seu usuário. Depois ele confere as dependências, gera a demonstração e o pacote profissional fictício e abre `reports\dashboard.html` no navegador. Não precisa fechar a janela nem digitar comando.
 
-Se o Python ainda não estiver instalado, o `INICIAR.bat` explica o passo a passo e abre a página oficial: https://www.python.org/downloads/windows/
+O projeto **não usa bibliotecas externas**, então não há dependência para baixar hoje. Se um dia existir um `requirements.txt`, o `INICIAR.bat` instala ele automaticamente antes de iniciar.
 
-Na instalação do Python, marque **Add python.exe to PATH** na primeira tela, clique em **Install Now**, feche a janela preta e dê dois cliques em `INICIAR.bat` de novo. Requer Python 3.10 ou mais novo.
+A instalação automática precisa de internet. O Windows pode pedir permissão (clique em **Sim**) e antivírus ou rede de empresa podem bloquear. Se algo falhar, os detalhes ficam em `iniciar-log.txt`, na mesma pasta, e o plano B manual é https://www.python.org/downloads/windows/ marcando **Add python.exe to PATH**.
 
 ### Jeito manual no Windows
 
