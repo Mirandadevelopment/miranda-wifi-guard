@@ -1,0 +1,288 @@
+"""Interface de linha de comando do Miranda Wi-Fi Guard."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import io
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+from . import __version__
+from .core import build_audit
+from .demo import demo_networks
+from .engagement import (
+    EngagementError, build_engagement_report, demo_engagement, engagement_template,
+    load_engagement, render_authorization_markdown, render_engagement_html,
+    render_executive_markdown, render_proposal_markdown, render_technical_markdown,
+    validate_engagement,
+)
+from .history import DEFAULT_HISTORY, append_history, compare_audits, load_history, score_trend
+from .report import render_html
+from .scanner import ScanError, load_networks_json, scan_with_nmcli
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="miranda-wifi-guard",
+        description=(
+            "Auditoria defensiva de Wi-Fi para redes próprias ou autorizadas. "
+            "Não quebra senhas e não invade redes."
+        ),
+    )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    audit = subparsers.add_parser("audit", help="auditar redes e gerar dashboard")
+    source = audit.add_mutually_exclusive_group(required=True)
+    source.add_argument("--demo", action="store_true", help="usar redes fictícias de demonstração")
+    source.add_argument("--input", metavar="ARQUIVO.json", help="importar inventário JSON")
+    source.add_argument(
+        "--scan",
+        action="store_true",
+        help="listar redes visíveis com nmcli no Linux, sem conectar",
+    )
+    audit.add_argument("--output-dir", default="reports", help="pasta dos relatórios")
+    audit.add_argument("--history", default=str(DEFAULT_HISTORY), help="arquivo de histórico local")
+    audit.add_argument("--no-history", action="store_true", help="não gravar histórico")
+    audit.add_argument(
+        "--fail-under",
+        type=int,
+        metavar="SCORE",
+        help="retornar código 2 se o score médio ficar abaixo deste valor",
+    )
+
+    history = subparsers.add_parser("history", help="mostrar tendência das auditorias")
+    history.add_argument("--history", default=str(DEFAULT_HISTORY), help="arquivo de histórico local")
+    history.add_argument("--json", action="store_true", help="imprimir JSON")
+
+    sample = subparsers.add_parser("sample", help="imprimir um JSON de exemplo editável")
+    sample.add_argument("--output", help="salvar em arquivo em vez de imprimir")
+
+    engagement = subparsers.add_parser(
+        "engagement", help="gerenciar engajamento autorizado e relatórios profissionais"
+    )
+    source = engagement.add_mutually_exclusive_group(required=True)
+    source.add_argument("--demo", action="store_true", help="gerar demonstração fictícia rotulada")
+    source.add_argument("--input", metavar="ENGAJAMENTO.json", help="arquivo JSON do cliente autorizado")
+    source.add_argument("--template", action="store_true", help="gerar modelo editável sem cliente real")
+    engagement.add_argument("--output-dir", default="reports-profissional", help="pasta dos relatórios")
+    engagement.add_argument("--output", help="arquivo de saída para --template")
+    engagement.add_argument("--validate-only", action="store_true", help="somente validar autorização e escopo")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        if args.command == "audit":
+            return _run_audit(args)
+        if args.command == "history":
+            return _run_history(args)
+        if args.command == "sample":
+            return _run_sample(args)
+        if args.command == "engagement":
+            return _run_engagement(args)
+    except (ScanError, EngagementError) as exc:
+        print(f"Erro: {exc}", file=sys.stderr)
+        return 1
+    return 1
+
+
+def _run_audit(args: argparse.Namespace) -> int:
+    if args.demo:
+        networks = demo_networks()
+        source = "demo fictícia"
+    elif args.input:
+        networks = load_networks_json(args.input)
+        source = f"JSON importado: {args.input}"
+    else:
+        networks = scan_with_nmcli()
+        source = "nmcli/NetworkManager (somente listagem)"
+
+    audit = build_audit(networks, source)
+    previous_history = load_history(args.history)
+    previous = previous_history[-1] if previous_history else None
+    audit["comparison"] = compare_audits(audit, previous)
+    audit["correction_plan"] = _correction_plan(audit)
+
+    if args.no_history:
+        history = previous_history + [audit]
+    else:
+        history = append_history(audit, args.history)
+    audit["trend"] = score_trend(history)
+
+    output_dir = Path(args.output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    json_path = output_dir / "audit.json"
+    html_path = output_dir / "dashboard.html"
+    csv_path = output_dir / "networks.csv"
+    plan_path = output_dir / "plano-de-correcao.md"
+
+    json_path.write_text(json.dumps(audit, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    html_path.write_text(render_html(audit, history), encoding="utf-8")
+    csv_path.write_text(_networks_csv(audit), encoding="utf-8")
+    plan_path.write_text(_correction_plan_markdown(audit), encoding="utf-8")
+
+    summary = audit["summary"]
+    print("Miranda Wi-Fi Guard · auditoria defensiva concluída")
+    print(f"Redes analisadas: {summary['networks']}")
+    print(f"Score médio: {summary['average_score']}/100 · nota {summary['grade']} · risco {summary['risk']}")
+    delta = audit["comparison"].get("score_delta")
+    if delta is not None:
+        print(f"Variação desde a última auditoria: {delta:+d} ponto(s)")
+    print(f"Dashboard: {html_path}")
+    print(f"JSON: {json_path}")
+    print(f"CSV: {csv_path}")
+    print(f"Plano de correção: {plan_path}")
+    if args.fail_under is not None and summary["average_score"] < args.fail_under:
+        print(f"Score abaixo do limite definido: {args.fail_under}", file=sys.stderr)
+        return 2
+    return 0
+
+
+def _correction_plan(audit: dict[str, Any]) -> list[dict[str, Any]]:
+    plan = []
+    for index, item in enumerate(audit.get("priority_actions", []), start=1):
+        plan.append({
+            "step": index,
+            "ssid": item["ssid"],
+            "severity": item["severity"],
+            "problem": item["title"],
+            "action": item["action"],
+            "verify": "Rode a auditoria novamente e confira se o alerta sumiu e o score subiu.",
+        })
+    if not plan:
+        plan.append({
+            "step": 1,
+            "ssid": "Todas",
+            "severity": "info",
+            "problem": "Manutenção preventiva",
+            "action": "Atualize o firmware, revise aparelhos conectados e mantenha senha longa e única.",
+            "verify": "Repita a auditoria mensalmente e acompanhe a tendência.",
+        })
+    return plan
+
+
+def _correction_plan_markdown(audit: dict[str, Any]) -> str:
+    lines = [
+        "# Plano de correção · Miranda Wi-Fi Guard",
+        "",
+        "Use apenas em rede própria ou autorizada.",
+        "",
+    ]
+    for item in audit["correction_plan"]:
+        lines.extend([
+            f"## {item['step']}. {item['problem']} · {item['ssid']}",
+            "",
+            f"- Severidade: {item['severity']}",
+            f"- Ação: {item['action']}",
+            f"- Verificação: {item['verify']}",
+            "",
+        ])
+    lines.append("Autor: Allan Miranda, como Mirandadeveloper.")
+    return "\n".join(lines) + "\n"
+
+
+def _networks_csv(audit: dict[str, Any]) -> str:
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(["ssid", "bssid", "score", "grade", "risk", "security", "wps", "signal", "channel", "frequency_mhz"])
+    for result in audit["results"]:
+        network = result["network"]
+        writer.writerow([
+            network["ssid"], network["bssid"], result["score"], result["grade"],
+            result["risk"], network["security"], network["wps"], network["signal"],
+            network["channel"], network["frequency_mhz"],
+        ])
+    return buffer.getvalue()
+
+
+def _run_history(args: argparse.Namespace) -> int:
+    trend = score_trend(load_history(args.history))
+    if args.json:
+        print(json.dumps(trend, ensure_ascii=False, indent=2))
+        return 0
+    if not trend:
+        print("Nenhuma auditoria no histórico ainda.")
+        return 0
+    for item in trend:
+        print(f"{item['generated_at']} · {item['score']}/100 · {item['networks']} rede(s) · {item['source']}")
+    return 0
+
+
+def _run_sample(args: argparse.Namespace) -> int:
+    payload = {
+        "networks": [
+            {
+                "ssid": "MinhaRede-5G",
+                "bssid": "AA:BB:CC:DD:EE:FF",
+                "signal": 78,
+                "channel": 44,
+                "frequency_mhz": 5220,
+                "security": "WPA3",
+                "wps": False,
+                "vendor": "Modelo do roteador",
+                "notes": "Rede própria",
+            }
+        ]
+    }
+    text = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+    if args.output:
+        Path(args.output).write_text(text, encoding="utf-8")
+        print(f"Exemplo salvo em {args.output}")
+    else:
+        print(text, end="")
+    return 0
+
+
+def _run_engagement(args: argparse.Namespace) -> int:
+    if args.template:
+        text = json.dumps(engagement_template(), ensure_ascii=False, indent=2) + "\n"
+        if args.output:
+            Path(args.output).write_text(text, encoding="utf-8")
+            print(f"Modelo de engajamento salvo em {args.output}")
+        else:
+            print(text, end="")
+        return 0
+
+    data = demo_engagement() if args.demo else load_engagement(args.input)
+    errors = validate_engagement(data)
+    if errors:
+        raise EngagementError("engajamento incompleto: " + "; ".join(errors))
+    if args.validate_only:
+        label = "demonstração fictícia" if data.get("fictitious_demo") else "engajamento real"
+        print(f"Validação aprovada: {label}, autorização e escopo consistentes.")
+        return 0
+
+    report = build_engagement_report(data)
+    output_dir = Path(args.output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    files = {
+        "engajamento.json": json.dumps(data, ensure_ascii=False, indent=2) + "\n",
+        "relatorio-engajamento.json": json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+        "relatorio-executivo.html": render_engagement_html(report, executive=True),
+        "relatorio-executivo.md": render_executive_markdown(report),
+        "relatorio-tecnico.html": render_engagement_html(report),
+        "relatorio-tecnico.md": render_technical_markdown(report),
+        "proposta-comercial.md": render_proposal_markdown(data, report),
+        "termo-autorizacao.md": render_authorization_markdown(data),
+    }
+    for name, content in files.items():
+        (output_dir / name).write_text(content, encoding="utf-8")
+
+    summary = report["audit"]["summary"]
+    print("Miranda Wi-Fi Guard · engajamento autorizado processado")
+    if report["fictitious_demo"]:
+        print("DEMONSTRAÇÃO FICTÍCIA: cliente, redes e autorização não são reais.")
+    print(f"Cliente: {report['client'].get('company')}")
+    print(f"Score médio: {summary['average_score']}/100 · risco {summary['risk']}")
+    print(f"Achados: {len(report['findings'])} · checklist não conforme: {report['checklist_summary'].get('nao_conforme', 0)}")
+    if report["retest"].get("available") and "score_delta" in report["retest"]:
+        print(f"Reteste: {report['retest']['score_before']}/100 -> {report['retest']['score_after']}/100 ({report['retest']['score_delta']:+d})")
+    else:
+        print("Reteste: pendente")
+    print(f"Relatórios profissionais: {output_dir}")
+    return 0

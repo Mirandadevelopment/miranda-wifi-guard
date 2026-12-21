@@ -1,0 +1,335 @@
+"""Núcleo de análise defensiva do Miranda Wi-Fi Guard.
+
+Este módulo apenas interpreta metadados de redes informados pelo usuário
+ou lidos de ferramentas locais de inventário. Ele não tenta autenticar,
+não captura tráfego e não recupera senhas.
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
+from typing import Any, Iterable
+
+
+@dataclass
+class Network:
+    ssid: str
+    bssid: str = ""
+    signal: int | None = None
+    channel: int | None = None
+    frequency_mhz: int | None = None
+    security: str = "unknown"
+    wps: bool | None = None
+    vendor: str = ""
+    notes: str = ""
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "Network":
+        if not isinstance(data, dict):
+            raise ValueError("cada rede precisa ser um objeto JSON")
+        ssid = str(data.get("ssid") or data.get("SSID") or "").strip()
+        if not ssid:
+            raise ValueError("rede sem SSID")
+        return cls(
+            ssid=ssid,
+            bssid=str(data.get("bssid") or data.get("BSSID") or "").strip(),
+            signal=_optional_int(data.get("signal", data.get("SIGNAL"))),
+            channel=_optional_int(data.get("channel", data.get("CHAN"))),
+            frequency_mhz=_optional_int(
+                data.get("frequency_mhz", data.get("frequency", data.get("FREQ")))
+            ),
+            security=normalize_security(
+                str(data.get("security") or data.get("SECURITY") or "unknown")
+            ),
+            wps=_optional_bool(data.get("wps", data.get("WPS"))),
+            vendor=str(data.get("vendor") or "").strip(),
+            notes=str(data.get("notes") or "").strip(),
+        )
+
+
+@dataclass
+class Finding:
+    severity: str
+    title: str
+    detail: str
+    action: str
+
+
+@dataclass
+class AuditResult:
+    network: Network
+    score: int
+    grade: str
+    risk: str
+    findings: list[Finding] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "network": asdict(self.network),
+            "score": self.score,
+            "grade": self.grade,
+            "risk": self.risk,
+            "findings": [asdict(item) for item in self.findings],
+        }
+
+
+def _optional_int(value: Any) -> int | None:
+    if value in (None, "", "--"):
+        return None
+    try:
+        return int(float(str(value).replace("MHz", "").strip()))
+    except ValueError:
+        return None
+
+
+def _optional_bool(value: Any) -> bool | None:
+    if value in (None, "", "unknown", "desconhecido"):
+        return None
+    if isinstance(value, bool):
+        return value
+    text = str(value).strip().lower()
+    if text in {"true", "sim", "yes", "1", "ativo", "enabled", "on"}:
+        return True
+    if text in {"false", "não", "nao", "no", "0", "inativo", "disabled", "off"}:
+        return False
+    return None
+
+
+def normalize_security(value: str) -> str:
+    raw = value.strip().upper()
+    if raw in {"--", "NONE", "OPEN", "ABERTA", "SEM SENHA"}:
+        return "open"
+    text = raw.replace("_", " ").replace("-", " ")
+    if not text or text in {"UNKNOWN", "DESCONHECIDA"}:
+        return "unknown"
+    if text in {"--", "NONE", "OPEN", "ABERTA", "SEM SENHA"}:
+        return "open"
+    has_wpa3 = "WPA3" in text or "SAE" in text
+    has_wpa2 = "WPA2" in text
+    has_wpa = "WPA" in text
+    has_wep = "WEP" in text
+    enterprise = "802.1X" in text or "EAP" in text or "ENTERPRISE" in text
+    if has_wpa3 and has_wpa2:
+        return "WPA2/WPA3 transition"
+    if has_wpa3:
+        return "WPA3-Enterprise" if enterprise else "WPA3"
+    if has_wpa2:
+        return "WPA2-Enterprise" if enterprise else "WPA2"
+    if has_wpa:
+        return "WPA"
+    if has_wep:
+        return "WEP"
+    return value.strip()
+
+
+def analyze_network(network: Network, peers: Iterable[Network] = ()) -> AuditResult:
+    score = 100
+    findings: list[Finding] = []
+    security = network.security
+
+    if security == "open":
+        score -= 60
+        findings.append(Finding(
+            "critical",
+            "Rede aberta",
+            "Qualquer pessoa próxima pode se conectar sem senha.",
+            "Ative WPA3 ou WPA2/WPA3 com senha longa e única.",
+        ))
+    elif security == "WEP":
+        score -= 50
+        findings.append(Finding(
+            "critical",
+            "Criptografia WEP obsoleta",
+            "WEP não oferece proteção adequada para uma rede atual.",
+            "Troque para WPA3. Se o equipamento não suportar, substitua o roteador.",
+        ))
+    elif security == "WPA":
+        score -= 35
+        findings.append(Finding(
+            "high",
+            "WPA de primeira geração",
+            "O modo antigo reduz a segurança e a compatibilidade moderna.",
+            "Use WPA3 ou modo de transição WPA2/WPA3.",
+        ))
+    elif security == "WPA2":
+        score -= 8
+        findings.append(Finding(
+            "medium",
+            "WPA2 ainda aceitável, mas não é o ideal",
+            "WPA2 bem configurado funciona, porém WPA3 é a evolução recomendada.",
+            "Ative WPA3 ou transição WPA2/WPA3 e desative TKIP.",
+        ))
+    elif security == "WPA2/WPA3 transition":
+        score -= 3
+        findings.append(Finding(
+            "low",
+            "Modo de transição ativo",
+            "Bom equilíbrio de compatibilidade, com clientes antigos ainda aceitos.",
+            "Quando todos os aparelhos suportarem, migre para WPA3 puro.",
+        ))
+    elif security.startswith("WPA3"):
+        findings.append(Finding(
+            "info",
+            "Criptografia moderna",
+            "WPA3 está ativo nesta rede.",
+            "Mantenha o firmware atualizado e a senha forte.",
+        ))
+    elif security == "unknown":
+        score -= 15
+        findings.append(Finding(
+            "medium",
+            "Segurança não informada",
+            "Não foi possível confirmar o tipo de criptografia.",
+            "Confira no painel do roteador e prefira WPA3.",
+        ))
+    else:
+        score -= 10
+        findings.append(Finding(
+            "medium",
+            "Segurança não reconhecida",
+            f"Valor informado: {security}.",
+            "Confirme a configuração no roteador e use WPA3 quando possível.",
+        ))
+
+    if network.wps is True:
+        score -= 25
+        findings.append(Finding(
+            "high",
+            "WPS ativado",
+            "WPS por PIN é um recurso legado e amplia a superfície de risco.",
+            "Desative o WPS no painel do roteador. Conecte aparelhos pela senha ou QR Code.",
+        ))
+    elif network.wps is None:
+        findings.append(Finding(
+            "info",
+            "WPS não informado",
+            "A fonte de dados não confirmou o estado do WPS.",
+            "Verifique manualmente e deixe o WPS desativado.",
+        ))
+
+    ssid_lower = network.ssid.lower()
+    default_markers = ("tplink", "tp-link", "dlink", "netgear", "vivo-", "claro-", "oi_", "tim_")
+    if any(marker in ssid_lower for marker in default_markers):
+        score -= 5
+        findings.append(Finding(
+            "low",
+            "SSID parece padrão de fábrica",
+            "Nomes padrão podem revelar modelo ou operadora.",
+            "Use um nome próprio, sem endereço, telefone ou nome da família.",
+        ))
+
+    if network.signal is not None:
+        if network.signal >= 85:
+            findings.append(Finding(
+                "info",
+                "Sinal muito forte",
+                f"Sinal informado em {network.signal}%.",
+                "Se a rede cobre área maior que o necessário, reduza a potência no roteador.",
+            ))
+        elif network.signal < 35:
+            score -= 5
+            findings.append(Finding(
+                "low",
+                "Sinal fraco",
+                f"Sinal informado em {network.signal}%.",
+                "Reposicione o roteador ou avalie um ponto de acesso cabeado.",
+            ))
+
+    if network.channel is not None and _is_crowded(network, list(peers)):
+        score -= 5
+        findings.append(Finding(
+            "low",
+            "Canal congestionado",
+            f"Outras redes próximas usam o canal {network.channel} ou canais sobrepostos.",
+            "Prefira canais 1, 6 ou 11 em 2,4 GHz, ou use 5 GHz/6 GHz quando disponível.",
+        ))
+
+    if not findings:
+        findings.append(Finding(
+            "info",
+            "Sem alertas principais",
+            "Os metadados informados não mostraram problema evidente.",
+            "Mantenha firmware, senha e inventário de aparelhos atualizados.",
+        ))
+
+    score = max(0, min(100, score))
+    return AuditResult(network, score, _grade(score), _risk(score), findings)
+
+
+def _is_crowded(network: Network, peers: list[Network]) -> bool:
+    if network.channel is None:
+        return False
+    count = 0
+    for peer in peers:
+        if peer is network or peer.channel is None:
+            continue
+        if peer.ssid == network.ssid and peer.bssid == network.bssid:
+            continue
+        if abs(peer.channel - network.channel) <= 2 and network.channel <= 14:
+            count += 1
+        elif peer.channel == network.channel and network.channel > 14:
+            count += 1
+    return count >= 2
+
+
+def _grade(score: int) -> str:
+    if score >= 90:
+        return "A"
+    if score >= 80:
+        return "B"
+    if score >= 65:
+        return "C"
+    if score >= 45:
+        return "D"
+    return "E"
+
+
+def _risk(score: int) -> str:
+    if score >= 85:
+        return "baixo"
+    if score >= 65:
+        return "moderado"
+    if score >= 45:
+        return "alto"
+    return "crítico"
+
+
+def build_audit(networks: list[Network], source: str) -> dict[str, Any]:
+    results = [analyze_network(network, networks) for network in networks]
+    average = round(sum(item.score for item in results) / len(results)) if results else 0
+    severity_order = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
+    actions: list[dict[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for result in results:
+        for finding in result.findings:
+            key = (finding.title, finding.action)
+            if finding.severity != "info" and key not in seen:
+                seen.add(key)
+                actions.append({
+                    "ssid": result.network.ssid,
+                    "severity": finding.severity,
+                    "title": finding.title,
+                    "action": finding.action,
+                })
+    actions.sort(key=lambda item: severity_order.get(item["severity"], 9))
+    return {
+        "tool": "Miranda Wi-Fi Guard",
+        "author": "Allan Miranda (Mirandadeveloper)",
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "source": source,
+        "authorized_use_only": True,
+        "summary": {
+            "networks": len(results),
+            "average_score": average,
+            "grade": _grade(average),
+            "risk": _risk(average),
+            "critical_or_high": sum(
+                1 for result in results
+                for finding in result.findings
+                if finding.severity in {"critical", "high"}
+            ),
+        },
+        "results": [result.to_dict() for result in results],
+        "priority_actions": actions,
+    }
