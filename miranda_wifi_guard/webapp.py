@@ -1,7 +1,8 @@
 """Servidor web local do Miranda Wi-Fi Guard (somente biblioteca padrão).
 
 Escuta apenas em 127.0.0.1, sem CDN e sem enviar dados para fora.
-API JSON interna: status, scan, history, clients, report, tests, checklist.
+API JSON interna: status, scan, history, clients, report, tests, checklist
+e update (consulta pública de release no GitHub, só quando pedida).
 Somente leitura de metadados Wi-Fi e auditoria autorizada: não descobre
 nem testa senha, não conecta nem invade rede alguma.
 Autor: Allan Miranda (Mirandadeveloper).
@@ -32,6 +33,7 @@ from .engagement import (
 from .history import compare_audits, score_trend
 from .scanner import ScanError, scan_visible_networks, scanner_status
 from .storage import DEFAULT_DATA_DIR, LocalStore
+from .updates import CHANGELOG_URL, RELEASES_URL, REPO_URL, check_for_update
 from .webui import render_app
 
 MAX_BODY = 1_000_000
@@ -50,10 +52,12 @@ class GuardApp:
         store: LocalStore | None = None,
         scan_fn: Callable[[], tuple[list, str]] | None = None,
         ping_fn: Callable[[], dict[str, Any]] | None = None,
+        update_fn: Callable[[], dict[str, Any]] | None = None,
     ):
         self.store = store or LocalStore()
         self.scan_fn = scan_fn or scan_visible_networks
         self.ping_fn = ping_fn
+        self.update_fn = update_fn or check_for_update
 
     # -------------------------------------------------------------- API
     def status(self) -> dict[str, Any]:
@@ -62,6 +66,9 @@ class GuardApp:
             "tool": "Miranda Wi-Fi Guard",
             "author": "Allan Miranda (Mirandadeveloper)",
             "version": __version__,
+            "repo_url": REPO_URL,
+            "releases_url": RELEASES_URL,
+            "changelog_url": CHANGELOG_URL,
             "scanner": scanner_status(),
             "default_checklist": default_checklist(),
             "counts": {
@@ -71,6 +78,11 @@ class GuardApp:
             },
             "local_only": True,
         }
+
+    def check_update(self) -> dict[str, Any]:
+        # Consulta pública ao GitHub somente quando a pessoa pede.
+        # Nunca baixa nem substitui código automaticamente.
+        return self.update_fn()
 
     def scan(self, mode: str = "real") -> dict[str, Any]:
         if mode == "demo":
@@ -380,6 +392,8 @@ def make_handler(app: GuardApp) -> type[BaseHTTPRequestHandler]:
                                       "text/html; charset=utf-8")
                 if path == "/api/status":
                     return self._json(app.status())
+                if path == "/api/update":
+                    return self._json(app.check_update())
                 if path == "/api/history":
                     return self._json(app.history(full=query.get("full") == ["1"]))
                 if path == "/api/clients":
