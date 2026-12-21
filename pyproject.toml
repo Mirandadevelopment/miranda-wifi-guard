@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "miranda-wifi-guard"
-version = "0.4.0"
+dynamic = ["version"]
 description = "Auditoria defensiva e engajamento autorizado de Wi-Fi para empresas, provedores e redes próprias"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -28,3 +28,6 @@ miranda-wifi-guard = "miranda_wifi_guard.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["miranda_wifi_guard*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "miranda_wifi_guard.__version__" }
