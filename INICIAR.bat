@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-title Miranda Wi-Fi Guard - Demonstracao
+title Miranda Wi-Fi Guard - Redes reais
 cd /d "%~dp0"
 set "LOG=%CD%\iniciar-log.txt"
 echo Miranda Wi-Fi Guard - inicio em %DATE% %TIME% > "%LOG%"
@@ -14,7 +14,8 @@ echo Este arquivo faz tudo sozinho:
 echo   1. Procura o Python 3.10 ou mais novo.
 echo   2. Se nao tiver, instala o Python 3.12 oficial.
 echo   3. Confere as dependencias do projeto.
-echo   4. Gera a demonstracao e abre o dashboard.
+echo   4. Lista as REDES REAIS visiveis neste Windows e abre o dashboard.
+echo   5. Se o scan falhar, gera DEMO FICTICIA rotulada e explica o motivo.
 echo.
 echo O projeto nao usa bibliotecas externas. Se um dia existir
 echo um arquivo requirements.txt, ele sera instalado aqui.
@@ -86,12 +87,26 @@ if exist "requirements.txt" (
 )
 echo.
 
-echo [1 de 2] Gerando a auditoria de demonstracao...
+echo [1 de 2] Listando REDES REAIS visiveis neste Windows...
+echo Somente leitura pelo netsh: nao conecta e nao testa senha.
+%PY_CMD% -m miranda_wifi_guard audit --scan
+if not errorlevel 1 goto :scan_ok
+
+echo.
+echo ============================================================
+echo  SCAN REAL NAO LISTOU REDES NESTE COMPUTADOR
+echo ============================================================
+echo Confira Wi-Fi ligado, adaptador/driver e, no Windows 11,
+echo Privacidade e seguranca ^> Localizacao.
+echo Para voce conhecer a tela, vou gerar agora uma
+echo DEMO FICTICIA, claramente rotulada. Nao sao redes reais.
+echo.
 %PY_CMD% -m miranda_wifi_guard audit --demo
 if errorlevel 1 goto :erro_demo
 
+:scan_ok
 echo.
-echo [2 de 2] Gerando o pacote profissional de demonstracao...
+echo [2 de 2] Gerando o pacote profissional de demonstracao ficticia...
 %PY_CMD% -m miranda_wifi_guard engagement --demo --output-dir reports-profissional
 if errorlevel 1 goto :erro_engagement
 
@@ -99,7 +114,7 @@ if not exist "reports\dashboard.html" goto :erro_dashboard
 
 echo.
 echo ============================================================
-echo  SUCESSO! Tudo instalado e demonstracao gerada.
+echo  SUCESSO! Dashboard gerado. Confira no topo se e rede real ou demo.
 echo ============================================================
 echo  Dashboard: %CD%\reports\dashboard.html
 echo  Relatorio profissional: %CD%\reports-profissional\relatorio-executivo.html
@@ -160,7 +175,7 @@ exit /b 1
 
 :erro_demo
 echo.
-echo ERRO ao gerar a auditoria. Confira se extraiu o ZIP inteiro
+echo ERRO ao gerar auditoria/demo. Confira se extraiu o ZIP inteiro
 echo e se INICIAR.bat esta junto de README.md e miranda_wifi_guard.
 echo Log: %LOG%
 pause

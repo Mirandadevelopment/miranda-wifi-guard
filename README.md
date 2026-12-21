@@ -16,7 +16,7 @@ No Windows, **não use `python3`**. Esse comando costuma cair no atalho da Micro
 2. Abra a pasta **Downloads** e extraia o ZIP inteiro. Não rode de dentro do ZIP.
 3. Entre na pasta extraída até encontrar, lado a lado, `INICIAR.bat`, `README.md` e a pasta `miranda_wifi_guard`. Se aparecer uma pasta dentro da outra, como `miranda-wifi-guard-main\miranda-wifi-guard-main`, é essa pasta de dentro que vale.
 4. Dê **dois cliques em `INICIAR.bat`**.
-5. Ele faz tudo sozinho e já inicia em seguida: procura o Python 3.10 ou mais novo; se não tiver, instala o Python 3.12 oficial automaticamente pelo `winget` da Microsoft e, se o `winget` faltar ou falhar, baixa o instalador oficial do python.org e instala para o seu usuário. Depois ele confere as dependências, gera a demonstração e o pacote profissional fictício e abre `reports\dashboard.html` no navegador. Não precisa fechar a janela nem digitar comando.
+5. Ele faz tudo sozinho e já inicia em seguida: procura o Python 3.10 ou mais novo; se não tiver, instala o Python 3.12 oficial automaticamente pelo `winget` da Microsoft e, se o `winget` faltar ou falhar, baixa o instalador oficial do python.org e instala para o seu usuário. Depois ele confere as dependências, **lista as redes reais visíveis neste Windows** com `netsh wlan show networks mode=bssid` e `netsh wlan show interfaces` (somente leitura, sem conectar e sem testar senha), gera o pacote profissional fictício rotulado e abre `reports\dashboard.html`. Se o scan real falhar ou não houver Wi-Fi, ele explica o motivo e só então gera uma **demo fictícia claramente rotulada** para conhecer a tela. Não precisa fechar a janela nem digitar comando.
 
 O projeto **não usa bibliotecas externas**, então não há dependência para baixar hoje. Se um dia existir um `requirements.txt`, o `INICIAR.bat` instala ele automaticamente antes de iniciar.
 
@@ -28,11 +28,11 @@ Abra o Prompt de Comando já dentro da pasta extraída, aquela que contém `INIC
 
 ```bat
 py -3 --version
-py -3 -m miranda_wifi_guard audit --demo
+py -3 -m miranda_wifi_guard audit --scan
 py -3 -m miranda_wifi_guard engagement --demo --output-dir reports-profissional
 ```
 
-Depois abra `reports\dashboard.html`. O relatório profissional fica em `reports-profissional\relatorio-executivo.html`.
+Depois abra `reports\dashboard.html`. Você verá no topo **“Redes reais encontradas neste computador”**, a rede conectada destacada, tabela com SSID, BSSID, sinal, canal, autenticação, criptografia, tipo de rádio e score, além de cards com vulnerabilidades de configuração. O relatório profissional fictício fica em `reports-profissional\relatorio-executivo.html`.
 
 ### Se o Windows bloquear o `INICIAR.bat`
 
@@ -54,7 +54,7 @@ Se ainda assim não abrir, use o jeito manual completo. Primeiro instale o Pytho
 ```bat
 winget install -e --id Python.Python.3.12 --source winget --scope user --silent --accept-package-agreements --accept-source-agreements
 py -3 --version
-py -3 -m miranda_wifi_guard audit --demo
+py -3 -m miranda_wifi_guard audit --scan
 py -3 -m miranda_wifi_guard engagement --demo --output-dir reports-profissional
 ```
 
@@ -79,7 +79,7 @@ O Miranda Wi-Fi Guard transforma metadados da rede em decisão prática:
 - exportação em HTML, JSON, CSV e Markdown;
 - modo demo rico com redes fictícias;
 - importação de inventário JSON;
-- listagem de redes visíveis no Linux com `nmcli`, sem conectar em nenhuma;
+- listagem de redes reais visíveis no Windows com `netsh` e no Linux com `nmcli`, sem conectar em nenhuma;
 - Python puro, sem bibliotecas externas;
 - gerenciamento de engajamento autorizado com cliente, responsável, validade, escopo e ativos;
 - checklist defensivo, achados por severidade, responsáveis, prazos e status de reteste;
@@ -121,19 +121,23 @@ miranda-wifi-guard audit --demo
 
 ## Auditar sua rede
 
-### Opção 1: Linux com NetworkManager
+### Opção 1: Windows ou Linux, redes reais visíveis
 
-Lista redes visíveis com `nmcli`, apenas leitura de metadados. Não conecta, não autentica e não tenta senha.
+No Windows usa `netsh wlan show networks mode=bssid` e `netsh wlan show interfaces`. No Linux usa `nmcli`. Apenas leitura de metadados que o sistema já expõe: SSID, BSSID, sinal, canal, autenticação, criptografia, tipo de rádio e, quando conectado, taxas de recepção/transmissão. Não conecta, não autentica e não tenta senha.
+
+```bat
+py -3 -m miranda_wifi_guard audit --scan
+```
 
 ```bash
 python3 -m miranda_wifi_guard audit --scan
 ```
 
-Observação honesta: o `nmcli` normalmente não informa WPS. Nesse caso o relatório marca WPS como não informado e pede verificação manual no roteador.
+Observação honesta: `netsh` e `nmcli` normalmente não provam o estado do WPS. Nesse caso o relatório marca **WPS não verificado**, sem afirmar ligado ou desligado, e pede conferência no painel do roteador próprio ou autorizado.
 
 ### Opção 2: importar JSON
 
-Ideal para Windows, macOS, inventário manual ou dados coletados com autorização.
+Ideal para macOS, inventário manual ou dados coletados com autorização.
 
 ```bash
 python3 -m miranda_wifi_guard sample --output minhas-redes.json
@@ -231,12 +235,14 @@ python3 -m miranda_wifi_guard audit --input minhas-redes.json --fail-under 80
 ## O que a análise verifica
 
 - rede aberta;
-- WEP e WPA antigo;
-- WPA2, transição WPA2/WPA3 e WPA3;
-- WPS ativado, desativado ou não informado;
+- WEP, WPA antigo e TKIP legado;
+- WPA2 sem WPA3 como atenção, transição WPA2/WPA3 e WPA3;
+- criptografia desconhecida ou não informada;
+- WPS ativado, desativado ou **não verificado** quando o sistema não fornece evidência;
 - SSID com aparência de padrão de fábrica;
-- sinal muito forte ou fraco;
-- canal congestionado entre redes informadas;
+- mesmo SSID em vários BSSIDs, para inventariar mesh/repetidores;
+- sinal muito forte apenas como informação, sem penalizar rede fora do escopo;
+- canal congestionado entre redes visíveis;
 - ações prioritárias e verificação após a correção.
 
 ## O que ela não faz
@@ -263,7 +269,7 @@ Sem imagem falsa: ao rodar o demo, você verá uma página escura premium com br
 python3 -m unittest discover -s tests -v
 ```
 
-Os testes cobrem normalização de segurança, rede aberta, WPS, comparação, parser do `nmcli`, CLI, histórico, exportações, autorização vencida/ausente, rede fora do escopo, demo fictícia, relatórios profissionais e precificação editável.
+Os testes cobrem normalização de segurança, rede aberta, WPS, comparação, parsers do `netsh` em português/inglês e do `nmcli`, CLI, histórico, exportações, autorização vencida/ausente, rede fora do escopo, demo fictícia, relatórios profissionais e precificação editável.
 
 ## Estrutura
 
@@ -274,7 +280,7 @@ miranda_wifi_guard/
   demo.py       redes fictícias de demonstração
   history.py    histórico, comparação e tendência
   report.py     dashboard HTML premium
-  scanner.py    JSON e nmcli
+  scanner.py    JSON, netsh no Windows e nmcli no Linux
   engagement.py engajamento autorizado, relatórios, proposta e termo
 tests/          testes automatizados
 examples/       inventário e engajamentos JSON de exemplo
