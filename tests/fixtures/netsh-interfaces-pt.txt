@@ -1,0 +1,17 @@
+DADOS FICTICIOS PARA TESTE - nenhuma rede real
+
+Ha 1 interface no sistema:
+
+    Nome                    : Wi-Fi
+    Descricao               : Adaptador Ficticio
+    Estado                  : conectado
+    SSID                    : CasaFicticia-5G
+    BSSID                   : 02:00:00:00:20:01
+    Tipo de radio           : 802.11ac
+    Autenticacao            : WPA2-Pessoal
+    Criptografia            : CCMP
+    Canal                   : 44
+    Taxa de recepcao (Mbps) : 866.7
+    Taxa de transmissao (Mbps) : 866.7
+    Sinal                   : 88%
+    Perfil                  : CasaFicticia-5G

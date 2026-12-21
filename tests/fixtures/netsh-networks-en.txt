@@ -1,0 +1,22 @@
+FICTITIOUS TEST DATA - no real network
+
+Interface name : Wi-Fi
+There are 2 networks currently visible.
+
+SSID 1 : OfficeFictitious
+    Network type            : Infrastructure
+    Authentication          : WPA3-Personal
+    Encryption              : CCMP
+    BSSID 1                 : 02:00:00:00:30:01
+         Signal             : 76%
+         Radio type         : 802.11ax
+         Channel            : 36
+
+SSID 2 : LegacyFictitious
+    Network type            : Infrastructure
+    Authentication          : WPA2-Personal
+    Encryption              : TKIP
+    BSSID 1                 : 02:00:00:00:30:02
+         Signal             : 54%
+         Radio type         : 802.11n
+         Channel            : 1

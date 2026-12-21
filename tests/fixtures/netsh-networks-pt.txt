@@ -1,0 +1,45 @@
+DADOS FICTICIOS PARA TESTE - nenhuma rede real
+
+Interface nome : Wi-Fi
+Ha 4 redes visiveis atualmente.
+
+SSID 1 : CasaFicticia-5G
+    Tipo de rede            : Infraestrutura
+    Autenticacao            : WPA2-Pessoal
+    Criptografia            : CCMP
+    BSSID 1                 : 02:00:00:00:20:01
+         Sinal              : 88%
+         Tipo de radio      : 802.11ac
+         Canal              : 44
+         Taxas basicas (Mbps) : 6 12 24
+    BSSID 2                 : 02:00:00:00:20:02
+         Sinal              : 61%
+         Tipo de radio      : 802.11n
+         Canal              : 6
+
+SSID 2 : TPLINK-FICTICIO
+    Tipo de rede            : Infraestrutura
+    Autenticacao            : WPA-Pessoal
+    Criptografia            : TKIP
+    BSSID 1                 : 02:00:00:00:20:03
+         Sinal              : 92%
+         Tipo de radio      : 802.11n
+         Canal              : 6
+
+SSID 3 : VisitasAbertaFicticia
+    Tipo de rede            : Infraestrutura
+    Autenticacao            : Aberta
+    Criptografia            : Nenhuma
+    BSSID 1                 : 02:00:00:00:20:04
+         Sinal              : 47%
+         Tipo de radio      : 802.11n
+         Canal              : 11
+
+SSID 4 :
+    Tipo de rede            : Infraestrutura
+    Autenticacao            : WPA3-Pessoal
+    Criptografia            : CCMP
+    BSSID 1                 : 02:00:00:00:20:05
+         Sinal              : 35%
+         Tipo de radio      : 802.11ax
+         Canal              : 149
