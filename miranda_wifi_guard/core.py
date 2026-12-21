@@ -71,6 +71,8 @@ class Finding:
     title: str
     detail: str
     action: str
+    impact: str = ""
+    steps: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -326,7 +328,66 @@ def analyze_network(network: Network, peers: Iterable[Network] = ()) -> AuditRes
         ))
 
     score = max(0, min(100, score))
+    for finding in findings:
+        _enrich_finding(finding)
     return AuditResult(network, score, _grade(score), _risk(score), findings)
+
+
+_IMPACT_BY_SEVERITY = {
+    "critical": "Risco imediato: facilita acesso indevido à rede e aos aparelhos conectados.",
+    "high": "Risco alto: enfraquece a proteção da rede e deve ser corrigido primeiro.",
+    "medium": "Risco moderado: reduz a margem de segurança e merece correção planejada.",
+    "low": "Impacto baixo: melhora organização, desempenho ou exposição de informações.",
+    "info": "Informativo: não é falha confirmada; serve para conferência e manutenção.",
+}
+
+
+def _enrich_finding(finding: Finding) -> None:
+    """Preenche impacto e passo a passo de correção para a interface."""
+    if not finding.impact:
+        finding.impact = _IMPACT_BY_SEVERITY.get(finding.severity, _IMPACT_BY_SEVERITY["info"])
+    if finding.steps:
+        return
+    title = finding.title.lower()
+    if "wps" in title:
+        steps = [
+            "Entre no painel do roteador próprio ou autorizado com o responsável.",
+            "Procure Wi-Fi / WPS e desative o WPS, principalmente o modo PIN.",
+            "Salve, reinicie o roteador se ele pedir e conecte aparelhos pela senha ou QR Code.",
+            "Rode um novo scan e registre o reteste no cliente autorizado.",
+        ]
+    elif "aberta" in title or "wep" in title or "wpa" in title or "tkip" in title or "criptografia" in title or "segurança" in title:
+        steps = [
+            "Entre no painel do roteador próprio ou autorizado com o responsável.",
+            "Em Wi-Fi / Segurança, escolha WPA3 ou transição WPA2/WPA3 com AES/CCMP.",
+            "Desative WEP, WPA antigo e TKIP; defina senha longa, única e diferente da do painel.",
+            "Reconecte os aparelhos autorizados e rode um novo scan de reteste.",
+        ]
+    elif "canal" in title:
+        steps = [
+            "Veja no painel quais canais estão livres no local autorizado.",
+            "Em 2,4 GHz prefira 1, 6 ou 11; em 5/6 GHz escolha canal pouco usado.",
+            "Salve e rode um novo scan para comparar sinal e congestionamento.",
+        ]
+    elif "ssid" in title:
+        steps = [
+            "No painel do roteador autorizado, troque o nome da rede por um nome próprio.",
+            "Não use endereço, telefone, nome da família ou modelo do equipamento.",
+            "Avise os usuários autorizados e reconecte os aparelhos.",
+        ]
+    elif "sinal" in title:
+        steps = [
+            "Meça o sinal nos pontos onde a rede autorizada é usada.",
+            "Reposicione o roteador longe de metal e obstáculos, ou avalie ponto de acesso cabeado.",
+            "Rode um novo scan no mesmo ponto para comparar.",
+        ]
+    else:
+        steps = [
+            finding.action,
+            "Registre evidência da conferência com o responsável pela rede autorizada.",
+            "Rode um novo scan e compare o score no reteste.",
+        ]
+    finding.steps = steps
 
 
 def _is_crowded(network: Network, peers: list[Network]) -> bool:

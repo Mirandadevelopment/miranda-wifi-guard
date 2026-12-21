@@ -22,6 +22,8 @@ from .engagement import (
 from .history import DEFAULT_HISTORY, append_history, compare_audits, load_history, score_trend
 from .report import render_html
 from .scanner import ScanError, load_networks_json, scan_visible_networks
+from .storage import DEFAULT_DATA_DIR
+from .webapp import serve
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -71,6 +73,13 @@ def build_parser() -> argparse.ArgumentParser:
     engagement.add_argument("--output-dir", default="reports-profissional", help="pasta dos relatórios")
     engagement.add_argument("--output", help="arquivo de saída para --template")
     engagement.add_argument("--validate-only", action="store_true", help="somente validar autorização e escopo")
+
+    serve_cmd = subparsers.add_parser(
+        "serve", help="abrir o sistema local no navegador (127.0.0.1)"
+    )
+    serve_cmd.add_argument("--port", type=int, default=8765, help="porta local (padrão 8765)")
+    serve_cmd.add_argument("--data-dir", default=str(DEFAULT_DATA_DIR), help="pasta de dados locais")
+    serve_cmd.add_argument("--no-browser", action="store_true", help="não abrir o navegador automaticamente")
     return parser
 
 
@@ -85,6 +94,9 @@ def main(argv: list[str] | None = None) -> int:
             return _run_sample(args)
         if args.command == "engagement":
             return _run_engagement(args)
+        if args.command == "serve":
+            return serve(port=args.port, data_dir=args.data_dir,
+                         open_browser=not args.no_browser)
     except (ScanError, EngagementError) as exc:
         print(f"Erro: {exc}", file=sys.stderr)
         return 1

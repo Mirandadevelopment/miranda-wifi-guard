@@ -20,7 +20,99 @@ from .core import Network
 
 
 class ScanError(RuntimeError):
-    pass
+    """Falha de leitura do scanner, com diagnóstico acionável para a tela."""
+
+    def __init__(self, message: str, diagnostics: list[dict[str, str]] | None = None):
+        super().__init__(message)
+        self.diagnostics = diagnostics or zero_network_diagnostics(message=message)
+
+
+def scanner_status() -> dict[str, Any]:
+    """Descreve o scanner disponível neste computador, sem escanear."""
+    system = platform.system()
+    lowered = system.lower()
+    if lowered == "windows":
+        tool, available = "netsh wlan (Windows)", bool(shutil.which("netsh"))
+        commands = ["netsh wlan show networks mode=bssid", "netsh wlan show interfaces"]
+    elif lowered == "linux":
+        tool, available = "nmcli / NetworkManager (Linux)", bool(shutil.which("nmcli"))
+        commands = ["nmcli device wifi list --rescan yes"]
+    else:
+        tool, available, commands = "não disponível neste sistema", False, []
+    return {
+        "system": system or "desconhecido",
+        "tool": tool,
+        "available": available,
+        "commands": commands,
+        "read_only": True,
+        "note": (
+            "Somente leitura de metadados que o sistema já expõe. "
+            "Não conecta, não autentica, não testa nem descobre senha."
+        ),
+    }
+
+
+def zero_network_diagnostics(
+    system: str | None = None, message: str = ""
+) -> list[dict[str, str]]:
+    """Checklist de diagnóstico quando o scan retorna zero redes ou falha."""
+    lowered = (system or platform.system()).lower()
+    items = [
+        {
+            "id": "wifi-ligado",
+            "title": "Wi-Fi ligado neste computador",
+            "how": "Ative o Wi-Fi nas configurações rápidas e confirme que o modo avião está desligado. Cabo de rede sozinho não lista redes Wi-Fi.",
+        },
+        {
+            "id": "alcance",
+            "title": "Existe rede Wi-Fi ao alcance",
+            "how": "Aproxime o computador do roteador autorizado e confirme no celular que a rede aparece na lista de Wi-Fi.",
+        },
+    ]
+    if lowered == "windows":
+        items.extend([
+            {
+                "id": "servico-wlan",
+                "title": "Serviço WLAN do Windows ativo",
+                "how": "Abra Serviços (services.msc) e confira se 'Configuração Automática de WLAN' está em execução e inicialização automática.",
+            },
+            {
+                "id": "localizacao-windows",
+                "title": "Permissão de localização do Windows",
+                "how": "No Windows 11: Configurações > Privacidade e segurança > Localização. Ative os serviços de localização e permita aplicativos da área de trabalho; sem isso o Windows pode devolver lista vazia.",
+            },
+            {
+                "id": "driver-adaptador",
+                "title": "Adaptador e driver Wi-Fi funcionando",
+                "how": "No Gerenciador de Dispositivos, confira se o adaptador sem fio está ativado, sem erro, e com driver do fabricante atualizado.",
+            },
+        ])
+    elif lowered == "linux":
+        items.extend([
+            {
+                "id": "networkmanager",
+                "title": "NetworkManager ativo",
+                "how": "Confira se o serviço NetworkManager está rodando e se o rádio Wi-Fi não está bloqueado (rfkill).",
+            },
+            {
+                "id": "driver-adaptador",
+                "title": "Adaptador e driver Wi-Fi funcionando",
+                "how": "Confira se a interface sem fio aparece no sistema e se o driver está carregado.",
+            },
+        ])
+    else:
+        items.append({
+            "id": "sistema-sem-scanner",
+            "title": "Scanner automático indisponível neste sistema",
+            "how": "Use o Windows (netsh) ou Linux (nmcli) para scan real, importe inventário JSON autorizado ou use a demo fictícia rotulada só para conhecer a tela.",
+        })
+    if message:
+        items.insert(0, {
+            "id": "erro-scanner",
+            "title": "O que o scanner respondeu",
+            "how": message,
+        })
+    return items
 
 
 def load_networks_json(path: str | Path) -> list[Network]:
