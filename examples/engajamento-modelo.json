@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "fictitious_demo": false,
+  "engagement": {
+    "id": "ENG-AAAA-001",
+    "title": "Auditoria autorizada de Wi-Fi",
+    "status": "aguardando_autorizacao",
+    "created_at": "",
+    "scheduled_for": "",
+    "auditor": "Allan Miranda (Mirandadeveloper)"
+  },
+  "client": {
+    "company": "",
+    "trade_name": "",
+    "document": "",
+    "address": "",
+    "city": "",
+    "state": "",
+    "contact_email": "",
+    "contact_phone": ""
+  },
+  "responsible": {
+    "name": "",
+    "role": "",
+    "email": "",
+    "phone": ""
+  },
+  "authorization": {
+    "written": false,
+    "document_reference": "",
+    "signed_by": "",
+    "signed_at": "",
+    "valid_from": "",
+    "valid_until": "",
+    "scope_notes": "Somente os ativos e redes listados neste arquivo.",
+    "allowed_methods": [
+      "inventário de metadados",
+      "revisão de configuração com o responsável",
+      "checklist defensivo",
+      "relatório",
+      "reteste autorizado"
+    ],
+    "prohibited_methods": [
+      "descobrir ou quebrar senha",
+      "capturar handshake ou tráfego",
+      "explorar WPS",
+      "força bruta",
+      "acessar rede fora do escopo"
+    ]
+  },
+  "scope": {
+    "locations": [],
+    "ssids": [],
+    "bssids": [],
+    "exclusions": [],
+    "maintenance_window": ""
+  },
+  "assets": [],
+  "networks": [],
+  "checklist": [
+    {
+      "id": "firmware",
+      "title": "Firmware do roteador atualizado",
+      "severity": "high",
+      "status": "nao_verificado",
+      "evidence": "",
+      "owner": "",
+      "due_date": "",
+      "recommendation": "Atualizar para a versão estável do fabricante e registrar a versão.",
+      "retest_status": "pendente"
+    },
+    {
+      "id": "admin-credenciais",
+      "title": "Credenciais administrativas padrão alteradas",
+      "severity": "critical",
+      "status": "nao_verificado",
+      "evidence": "",
+      "owner": "",
+      "due_date": "",
+      "recommendation": "Trocar usuário/senha do painel e guardar em cofre de senhas.",
+      "retest_status": "pendente"
+    },
+    {
+      "id": "wps",
+      "title": "WPS desativado",
+      "severity": "high",
+      "status": "nao_verificado",
+      "evidence": "",
+      "owner": "",
+      "due_date": "",
+      "recommendation": "Desativar WPS, principalmente PIN, e confirmar após reiniciar.",
+      "retest_status": "pendente"
+    },
+    {
+      "id": "criptografia",
+      "title": "WPA3 ou transição WPA2/WPA3",
+      "severity": "high",
+      "status": "nao_verificado",
+      "evidence": "",
+      "owner": "",
+      "due_date": "",
+      "recommendation": "Ativar WPA3 ou transição, desativando WEP/WPA/TKIP.",
+      "retest_status": "pendente"
+    },
+    {
+      "id": "senha-wifi",
+      "title": "Senha Wi-Fi longa, única e não compartilhada indevidamente",
+      "severity": "high",
+      "status": "nao_verificado",
+      "evidence": "",
+      "owner": "",
+      "due_date": "",
+      "recommendation": "Usar frase longa e única, diferente da senha do painel.",
+      "retest_status": "pendente"
+    },
+    {
+      "id": "rede-visitas",
+      "title": "Rede de visitas/clientes separada",
+      "severity": "medium",
+      "status": "nao_verificado",
+      "evidence": "",
+      "owner": "",
+      "due_date": "",
+      "recommendation": "Separar visitas e IoT da rede administrativa/interna.",
+      "retest_status": "pendente"
+    },
+    {
+      "id": "gestao-remota",
+      "title": "Gerenciamento remoto desnecessário desativado",
+      "severity": "high",
+      "status": "nao_verificado",
+      "evidence": "",
+      "owner": "",
+      "due_date": "",
+      "recommendation": "Desativar gestão pela internet, Telnet e serviços sem uso.",
+      "retest_status": "pendente"
+    },
+    {
+      "id": "inventario",
+      "title": "Inventário de roteadores e aparelhos revisado",
+      "severity": "medium",
+      "status": "nao_verificado",
+      "evidence": "",
+      "owner": "",
+      "due_date": "",
+      "recommendation": "Registrar ativos autorizados e remover aparelhos desconhecidos.",
+      "retest_status": "pendente"
+    },
+    {
+      "id": "backup-config",
+      "title": "Backup seguro da configuração",
+      "severity": "low",
+      "status": "nao_verificado",
+      "evidence": "",
+      "owner": "",
+      "due_date": "",
+      "recommendation": "Exportar backup protegido antes e depois das mudanças.",
+      "retest_status": "pendente"
+    },
+    {
+      "id": "monitoramento",
+      "title": "Rotina de revisão e reteste definida",
+      "severity": "low",
+      "status": "nao_verificado",
+      "evidence": "",
+      "owner": "",
+      "due_date": "",
+      "recommendation": "Agendar revisão periódica e reteste após correções.",
+      "retest_status": "pendente"
+    }
+  ],
+  "pricing": {
+    "currency": "BRL",
+    "items": [
+      {
+        "description": "Auditoria autorizada e relatório",
+        "quantity": 1,
+        "unit_price": null
+      },
+      {
+        "description": "Reteste após correção",
+        "quantity": 1,
+        "unit_price": null
+      },
+      {
+        "description": "Deslocamento",
+        "quantity": 1,
+        "unit_price": null
+      }
+    ],
+    "discount": null,
+    "taxes_or_fees": null,
+    "payment_terms": "A definir na proposta aprovada.",
+    "validity_days": null,
+    "notes": "Preços editáveis. Nenhum valor fechado é sugerido pela ferramenta."
+  },
+  "retest": {
+    "networks": [],
+    "checklist": [],
+    "notes": ""
+  },
+  "notes": ""
+}
