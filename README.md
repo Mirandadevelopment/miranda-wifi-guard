@@ -6,6 +6,34 @@ Feito por **Allan Miranda**, como **Mirandadeveloper**, em Magé, RJ.
 
 > Use apenas na sua rede ou em rede com autorização expressa. Esta ferramenta **não quebra senhas, não invade Wi-Fi e não captura tráfego**. Ela ajuda você a encontrar configuração fraca e corrigir antes que vire problema.
 
+## Windows: comece por aqui
+
+No Windows, **não use `python3`**. Esse comando costuma cair no atalho da Microsoft Store e mostrar “Python não foi encontrado”. Use o inicializador pronto ou o comando `py -3`.
+
+### Jeito mais fácil, sem digitar comando
+
+1. Nesta página do GitHub, clique no botão verde **Code** e depois em **Download ZIP**.
+2. Abra a pasta **Downloads** e extraia o ZIP inteiro. Não rode de dentro do ZIP.
+3. Entre na pasta extraída até encontrar, lado a lado, `INICIAR.bat`, `README.md` e a pasta `miranda_wifi_guard`. Se aparecer uma pasta dentro da outra, como `miranda-wifi-guard-main\miranda-wifi-guard-main`, é essa pasta de dentro que vale.
+4. Dê **dois cliques em `INICIAR.bat`**.
+5. Ele procura o Python sozinho, gera a demonstração e o pacote profissional fictício e abre `reports\dashboard.html` no navegador.
+
+Se o Python ainda não estiver instalado, o `INICIAR.bat` explica o passo a passo e abre a página oficial: https://www.python.org/downloads/windows/
+
+Na instalação do Python, marque **Add python.exe to PATH** na primeira tela, clique em **Install Now**, feche a janela preta e dê dois cliques em `INICIAR.bat` de novo. Requer Python 3.10 ou mais novo.
+
+### Jeito manual no Windows
+
+Abra o Prompt de Comando já dentro da pasta extraída, aquela que contém `INICIAR.bat`, e rode um comando de cada vez:
+
+```bat
+py -3 --version
+py -3 -m miranda_wifi_guard audit --demo
+py -3 -m miranda_wifi_guard engagement --demo --output-dir reports-profissional
+```
+
+Depois abra `reports\dashboard.html`. O relatório profissional fica em `reports-profissional\relatorio-executivo.html`.
+
 ## Por que este projeto existe
 
 Muita gente só descobre que o roteador está mal configurado depois do problema: WPS ligado, rede aberta, criptografia antiga, SSID padrão, canal congestionado e nenhuma rotina de revisão.
@@ -30,12 +58,12 @@ O Miranda Wi-Fi Guard transforma metadados da rede em decisão prática:
 - relatórios executivo e técnico em HTML e Markdown;
 - proposta comercial e termo de autorização editáveis, sem preço fechado inventado.
 
-## Demonstração rápida
+## Demonstração rápida no Linux ou macOS
 
-Requer Python 3.10 ou mais novo.
+Requer Python 3.10 ou mais novo. No Windows, siga a seção **Windows: comece por aqui** no topo deste README e use `INICIAR.bat` ou `py -3`, nunca `python3`.
 
 ```bash
-git clone <URL-DO-REPOSITORIO>
+git clone https://github.com/Mirandadevelopment/miranda-wifi-guard.git
 cd miranda-wifi-guard
 python3 -m miranda_wifi_guard audit --demo
 ```
@@ -54,7 +82,9 @@ reports/networks.csv
 reports/plano-de-correcao.md
 ```
 
-## Instalação como comando
+## Instalação como comando no Linux ou macOS
+
+No Windows, troque `python3` por `py -3` em todos os comandos manuais deste README.
 
 ```bash
 python3 -m pip install .
