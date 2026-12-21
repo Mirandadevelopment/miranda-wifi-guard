@@ -65,22 +65,21 @@ A demonstração deve ser feita somente:
 
 Na demo, mostrar:
 
-1. No Windows, dois cliques em `INICIAR.bat` ou `py -3 -m miranda_wifi_guard audit --scan`: ele lista redes reais visíveis, destaca a conectada e mostra sinal, canal, autenticação, criptografia, rádio, score e vulnerabilidades, sem conectar nem testar senha.
-2. Um roteador de laboratório com configuração fraca conhecida e a auditoria gerando score, alertas e plano de correção.
+1. No Windows, dois cliques em `INICIAR.bat`: abre o sistema local no navegador. Clique em **Escanear redes reais agora** e ligue a atualização automática (5, 10 ou 30 segundos, com pausa) para mostrar os Wi-Fi disponíveis ao vivo, sem conectar nem testar senha.
+2. Clique no Wi-Fi do laboratório: mostre vulnerabilidades com impacto, correção passo a passo, gráfico de sinal ao vivo, canais congestionados, distribuição de segurança e o painel **Executar testes defensivos** com passa, atenção, falha e não verificado. Latência só até o gateway da rede conectada.
 3. A correção aplicada no próprio equipamento de laboratório.
-4. O reteste com score antes e depois.
-5. O relatório executivo para gestão e o relatório técnico para a equipe.
+4. Novo scan e **Reteste com scan atual** na aba Cliente autorizado, com score antes e depois e comparação com o scan anterior.
+5. O relatório executivo para gestão e o relatório técnico para a equipe, gerados pelo sistema com plano de correção.
 
 A demonstração comercial incluída no projeto usa dados fictícios rotulados. Nunca apresentar demo fictícia como cliente real.
 
 Comandos da demo:
 
 ```bat
-py -3 -m miranda_wifi_guard audit --scan
-py -3 -m miranda_wifi_guard engagement --demo --output-dir reports-profissional
+INICIAR.bat
 ```
 
-Depois, abrir o dashboard e o relatório executivo gerados.
+Ou, manual: `py -3 -m miranda_wifi_guard serve`. O navegador abre o sistema local em `http://127.0.0.1:8765/`. Demo fictícia continua disponível dentro do sistema, sempre rotulada.
 
 ## O que a empresa ganha
 
