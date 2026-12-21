@@ -17,7 +17,8 @@ echo   3. Confere as dependencias do projeto.
 echo   4. Abre o SISTEMA LOCAL no navegador, em 127.0.0.1.
 echo   5. No sistema voce escaneia redes reais ao vivo, seleciona
 echo      um Wi-Fi, ve vulnerabilidades, graficos e testes.
-echo   6. Se o sistema nao abrir, gera relatorio/demo de reserva.
+echo   6. Avisa se houver versao nova no GitHub, sem baixar nada.
+echo   7. Se o sistema nao abrir, gera relatorio/demo de reserva.
 echo.
 echo O projeto nao usa bibliotecas externas. Se um dia existir
 echo um arquivo requirements.txt, ele sera instalado aqui.
@@ -84,6 +85,10 @@ if exist "requirements.txt" (
 ) else (
     echo Dependencias: nenhuma externa. Nada para baixar.
 )
+echo.
+echo Conferindo se ha versao nova publicada no GitHub...
+echo Isso so avisa. Nada e baixado nem substituido sozinho.
+%PY_CMD% -m miranda_wifi_guard check-update --quiet
 echo.
 
 echo Abrindo o SISTEMA LOCAL Miranda Wi-Fi Guard...

@@ -184,8 +184,14 @@ class WebAppTests(unittest.TestCase):
                        "Distribuição de segurança", "Evolução do score",
                        "Copiar resumo", "Exportar JSON", "Cliente autorizado"):
             self.assertIn(marker, html)
+        # Nenhum recurso externo é carregado (sem CDN). Links externos só
+        # existem para o clique da pessoa: changelog/releases no GitHub.
         self.assertNotIn('src="http', html)
-        self.assertNotIn('href="http', html)
+        self.assertNotIn('<link', html)
+        for href in __import__("re").findall(r'href="(https?://[^"]+)"', html):
+            self.assertTrue(
+                href.startswith("https://github.com/Mirandadevelopment/miranda-wifi-guard"),
+                href)
 
 
 if __name__ == "__main__":

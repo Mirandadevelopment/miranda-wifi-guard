@@ -70,7 +70,30 @@ Com o sistema aberto no navegador (`INICIAR.bat` no Windows, ou `py -3 -m mirand
 
 Na aba **Cliente autorizado**, cadastre a empresa, o responsável, a referência e a validade do termo assinado, marque somente as redes do escopo no scan, preencha o checklist com o responsável e gere relatório executivo e técnico em HTML, Markdown e JSON, com plano de correção. Depois da correção, escaneie de novo e use **Reteste com scan atual** para provar score antes/depois. Sem autorização escrita, responsável, validade e escopo, o relatório real é bloqueado com a lista do que falta.
 
-Histórico, clientes, checklist e relatórios ficam salvos localmente em `.miranda-wifi-guard/` (fora do Git e dos relatórios públicos). Demo fictícia é sempre rotulada e separada de cliente real. O servidor escuta só em `127.0.0.1`, sem CDN e sem enviar dados para fora.
+Histórico, clientes, checklist e relatórios ficam salvos localmente em `.miranda-wifi-guard/` (fora do Git e dos relatórios públicos). Demo fictícia é sempre rotulada e separada de cliente real. O servidor escuta só em `127.0.0.1`, sem CDN. A única consulta externa é a verificação de atualização no GitHub, somente quando você clica no botão ou roda o comando.
+
+## Versões e atualização
+
+O projeto é versionado de verdade, para você ver a evolução: versão atual
+no cabeçalho e no rodapé do sistema, histórico completo no
+[`CHANGELOG.md`](CHANGELOG.md) e lançamentos em
+[Releases no GitHub](https://github.com/Mirandadevelopment/miranda-wifi-guard/releases).
+
+Para saber se saiu versão nova, clique em **Verificar atualização** no
+sistema local ou rode:
+
+```bat
+py -3 -m miranda_wifi_guard check-update
+```
+
+No Linux, troque `py -3` por `python3`. A consulta usa só a API pública de
+Releases do GitHub, sem token, e acontece somente quando você pede. Se
+houver versão nova, o sistema mostra as novidades e o link oficial.
+**Nada é baixado nem substituído automaticamente**: atualizar é baixar a
+release nova e extrair numa pasta nova, com a sua confirmação. O
+`INICIAR.bat` também avisa se houver versão nova, sem trocar arquivo algum
+sozinho. Como lançar versão nova está em
+[`docs/lancamento-e-versoes.md`](docs/lancamento-e-versoes.md).
 
 ## Por que este projeto existe
 
