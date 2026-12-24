@@ -14,6 +14,13 @@ Autor: **Allan Miranda**, como **Mirandadeveloper**, em Magé, RJ.
 
 ## [Não lançado]
 
+## [0.4.1] - 2026-12-24
+### Segurança
+- Rotas POST agora validam Origin e Sec-Fetch-Site além do Host (anti CSRF
+  e DNS rebinding a partir de outros sites abertos no navegador), exigem
+  `Content-Type: application/json`, rejeitam corpo com tamanho negativo e
+  enviam CSP, frame-deny e no-referrer.
+
 ### Adicionado
 
 - Controle de versões profissional: este `CHANGELOG.md`, versão única em

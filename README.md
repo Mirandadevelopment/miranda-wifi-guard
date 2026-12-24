@@ -1,6 +1,6 @@
 # Miranda Wi-Fi Guard
 
-**Sistema local de auditoria defensiva de Wi-Fi (v0.4.0): redes reais ao vivo no navegador, seleção de Wi-Fi com vulnerabilidades e correção passo a passo, gráficos, testes defensivos, cliente autorizado, plano de correção, reteste e relatórios executivo/técnico.**
+**Sistema local de auditoria defensiva de Wi-Fi (v0.4.1): redes reais ao vivo no navegador, seleção de Wi-Fi com vulnerabilidades e correção passo a passo, gráficos, testes defensivos, cliente autorizado, plano de correção, reteste e relatórios executivo/técnico.**
 
 Feito por **Allan Miranda**, como **Mirandadeveloper**, em Magé, RJ.
 
