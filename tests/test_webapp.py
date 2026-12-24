@@ -164,7 +164,7 @@ class WebAppTests(unittest.TestCase):
                     return json.loads(response.read())
 
             status = json.loads(urllib.request.urlopen(base + "/api/status", timeout=5).read())
-            self.assertTrue(status["ok"]); self.assertEqual(status["version"], "0.4.0")
+            self.assertTrue(status["ok"]); self.assertEqual(status["version"], "0.4.1")
             scan = post("/api/scan", {"mode": "real"})
             self.assertTrue(scan["ok"])
             key = network_key(scan["audit"]["results"][0])
