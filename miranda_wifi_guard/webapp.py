@@ -358,12 +358,29 @@ def make_handler(app: GuardApp) -> type[BaseHTTPRequestHandler]:
             host = (self.headers.get("Host") or "").split(":")[0].strip().lower()
             return host in {"127.0.0.1", "localhost", "::1", ""}
 
+        def _mutation_ok(self) -> bool:
+            # Anti CSRF/DNS-rebinding: browser POST always sends Origin;
+            # form posts are cross-site. Local tools without Origin stay ok.
+            if not self._host_ok():
+                return False
+            if self.headers.get("Sec-Fetch-Site") not in (None, "same-origin", "none"):
+                return False
+            origin = self.headers.get("Origin")
+            if not origin:
+                return True
+            parsed = urlparse(origin)
+            return parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost"}
+
         def _send(self, status: int, body: bytes, content_type: str) -> None:
             self.send_response(status)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("Content-Security-Policy",
+                             "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
             self.end_headers()
             self.wfile.write(body)
 
@@ -373,7 +390,7 @@ def make_handler(app: GuardApp) -> type[BaseHTTPRequestHandler]:
 
         def _body(self) -> dict[str, Any]:
             length = int(self.headers.get("Content-Length") or 0)
-            if length > MAX_BODY:
+            if length < 0 or length > MAX_BODY:
                 raise ValueError("corpo da requisição grande demais")
             raw = self.rfile.read(length) if length else b"{}"
             data = json.loads(raw.decode("utf-8") or "{}")
@@ -410,8 +427,10 @@ def make_handler(app: GuardApp) -> type[BaseHTTPRequestHandler]:
                 return self._json({"ok": False, "error": str(exc)}, 500)
 
         def do_POST(self) -> None:
-            if not self._host_ok():
+            if not self._mutation_ok():
                 return self._json({"ok": False, "error": "host não local"}, 403)
+            if not (self.headers.get("Content-Type") or "").startswith("application/json"):
+                return self._json({"ok": False, "error": "content-type deve ser application/json"}, 415)
             path = urlparse(self.path).path
             try:
                 payload = self._body()
