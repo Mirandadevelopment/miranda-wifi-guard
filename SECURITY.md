@@ -1,29 +1,24 @@
-# Segurança e uso autorizado
+# Política de Segurança
 
-O Miranda Wi-Fi Guard é uma ferramenta defensiva para auditar configuração de redes próprias ou com autorização expressa do responsável.
-
-## Uso permitido
-
-- Auditar sua casa, empresa ou laboratório.
-- Auditar cliente com autorização escrita, responsável nomeado, validade vigente e escopo fechado.
-- Gerenciar inventário, checklist, achados, correção e reteste do engajamento autorizado.
-- Importar inventário coletado legalmente.
-- Listar metadados visíveis com `nmcli` para revisar sua própria configuração.
-
-## Uso proibido neste projeto
-
-- Descobrir, testar ou quebrar senha de Wi-Fi.
-- Capturar tráfego ou handshake.
-- Explorar WPS ou qualquer vulnerabilidade.
-- Acessar rede de terceiros sem autorização.
-- Coletar ou publicar dados pessoais de vizinhos ou clientes sem base legal.
-- Auditar rede de cliente final de provedor sem autorização própria desse cliente.
-- Publicar relatório real com SSID, BSSID, endereço ou inventário do cliente.
+Por Allan Miranda (Mirandadeveloper), Magé, RJ, Brasil.
 
 ## Relatar vulnerabilidade
+Não abra issue pública com segredo, token, senha ou dado pessoal. Use o
+relato privado de vulnerabilidade do GitHub (aba Security > Report a
+vulnerability) quando disponível, ou contate o mantenedor pelo perfil
+Mirandadevelopment sem incluir o segredo no texto. Descreva impacto,
+passos de reprodução em ambiente próprio/autorizado e versão afetada.
 
-Se encontrar uma falha de segurança no código, abra uma issue sem dados sensíveis ou entre em contato com o mantenedor pelo perfil Mirandadeveloper no GitHub. Não publique segredo, senha, endereço ou identificador real de rede.
+## Escopo e uso autorizado
+Este projeto é defensivo. Use só em sistemas próprios ou com autorização
+escrita do responsável, escopo fechado e janela combinada. Não use para
+acessar, testar ou coletar dados de terceiros sem autorização.
 
-## Limites
-
-O score avalia metadados e configuração informada. Ele não é certificação, não substitui auditoria profissional e não garante ausência de vulnerabilidades.
+## Práticas do repositório
+- Segredos fora do Git: `.env` ignorado, só `.env.example` vazio/placeholder.
+- Dependabot semanal (Actions e ecossistema do projeto, quando houver).
+- CI de segurança: varredura de segredos (gitleaks), revisão de
+  dependências em PR e CodeQL nas linguagens suportadas.
+- Permissões mínimas nos workflows; actions fixadas por versão major.
+- Sem promessa de falha zero: segurança em camadas, revisão e atualização
+  contínuas.
